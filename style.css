@@ -1,0 +1,306 @@
+
+   :root {
+      --bg-canvas: #eef2f6;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f4f7fa;
+      --border-subtle: #dce3ec;
+      --brand-primary: #071426;
+      --brand-dark: #051124;
+      --brand-mid: #091e3a;
+      --brand-accent: #1e3a8a;
+      --brand-highlight: #1d4ed8;
+      --brand-sky: #119ca0;
+      --brand-sky-light: #90E0EF;
+      --status-success: #2e9e5b;
+      --status-success-bg: #e6f4ec;
+      --text-primary: #1e293b;
+      --text-muted: #64748b;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #e2e8f0 0%, #eef2f6 50%, #dbeafe 100%);
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .table-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+    }
+    /* Auto-fit seluruh lebar kolom mengikuti teks */
+    table {
+      width: max-content;
+      min-width: 100%;
+      table-layout: auto;
+    }
+    table th,
+    table td {
+      white-space: nowrap;
+    }
+    /* Nama kolom (thead th) tetap rata tengah */
+    table thead th {
+      text-align: center;
+    }
+    /* Isi sel / data / input / select di dalam tabel rata kiri */
+    table tbody td,
+    table tbody input,
+    table tbody select {
+      text-align: left !important;
+    }
+    table input.auto-fit-input {
+      width: auto;
+      min-width: 4ch;
+      box-sizing: content-box;
+    }
+    table select.auto-fit-select {
+      width: auto;
+    }
+    body.auth-locked .print-container,
+    body.auth-locked #appSidebar,
+    body.auth-locked #sidebarBackdrop,
+    body.auth-locked #toastContainer {
+      display: none !important;
+    }
+    #loginOverlay.auth-visible {
+      display: flex !important;
+      z-index: 9999 !important;
+    }
+    #usersModal:not(.hidden),
+    #productModal:not(.hidden),
+    #renameModal:not(.hidden),
+    #confirmModal:not(.hidden) {
+      display: flex !important;
+      z-index: 9995 !important;
+    }
+    #appSidebar {
+      background: linear-gradient(180deg, #051124 0%, #091e3a 35%, #0f294a 70%, #1e3a8a 100%);
+      width: 264px;
+      transition: width 0.25s ease, transform 0.25s ease;
+    }
+    #appSidebar.sidebar-collapsed { width: 78px; }
+    #appSidebar.sidebar-collapsed .sidebar-label,
+    #appSidebar.sidebar-collapsed .sidebar-group-title,
+    #appSidebar.sidebar-collapsed .sidebar-brand-text,
+    #appSidebar.sidebar-collapsed .sidebar-user-info,
+    #appSidebar.sidebar-collapsed .tab-rename-btn {
+      display: none !important;
+    }
+    #appSidebar.sidebar-collapsed .sidebar-item-btn {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    @media (max-width: 1023px) {
+      #appSidebar {
+        position: fixed;
+        top: 0; left: 0; bottom: 0;
+        z-index: 70;
+        transform: translateX(-100%);
+        width: 264px !important;
+      }
+      #appSidebar.mobile-open { transform: translateX(0); }
+    }
+    .table-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
+    .table-scroll::-webkit-scrollbar-track { background: var(--bg-subtle); border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: var(--brand-primary); }
+    .bg-zebra { background-color: #f8fafc; }
+    .bracket-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background-color: #fef3c7;
+      border: 1.5px solid #d97706;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    /* Sticky kolom — nilai left diatur dinamis oleh updateStickyOffsets() */
+    .sticky-col-no, .sticky-roll-no, .sticky-stk-no, .sticky-rr-no, .sticky-so-no, .sticky-pl-no, .sticky-db-no { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-produk, .sticky-roll-inv, .sticky-stk-inv, .sticky-rr-inv, .sticky-so-produk, .sticky-pl-npn, .sticky-db-inv { position: sticky; z-index: 20; }
+    .sticky-col-item, .sticky-roll-item, .sticky-stk-item, .sticky-rr-item, .sticky-so-inv, .sticky-pl-psdd, .sticky-db-item { position: sticky; z-index: 20; }
+    .sticky-col-inv, .sticky-roll-gramasi, .sticky-so-item, .sticky-pl-item { position: sticky; z-index: 20; box-shadow: 2px 0 6px -2px rgba(5, 17, 36, 0.2); }
+    .sticky-db-item { box-shadow: 2px 0 6px -2px rgba(5, 17, 36, 0.2); }
+    tbody tr.bg-white [class*="sticky-"] { background-color: #ffffff; }
+    tbody tr.bg-zebra [class*="sticky-"] { background-color: #f8fafc; }
+    @media (max-width: 767px) {
+      .sticky-col-produk, .sticky-roll-inv, .sticky-stk-inv, .sticky-rr-inv, .sticky-so-produk, .sticky-pl-npn, .sticky-db-inv {
+        box-shadow: 2px 0 6px -2px rgba(5, 17, 36, 0.2);
+      }
+      .sticky-col-item, .sticky-col-inv,
+      .sticky-roll-item, .sticky-roll-gramasi,
+      .sticky-stk-item, .sticky-rr-item,
+      .sticky-so-inv, .sticky-so-item,
+      .sticky-pl-psdd, .sticky-pl-item,
+      .sticky-db-item {
+        position: static !important;
+        left: auto !important;
+        box-shadow: none !important;
+      }
+      button, .tab-btn, .subtab-btn, .pl-filter-btn, #pageDatePicker, #searchInput, #loginUsername, #loginPassword {
+        min-height: 44px;
+      }
+      input, select { font-size: 16px !important; }
+      header .no-print button {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        font-size: 12px;
+      }
+    }
+    table.no-freeze [class*="sticky-"] {
+      position: static !important;
+      left: auto !important;
+      box-shadow: none !important;
+    }
+    /* Rata kiri khusus halaman Database */
+    #databaseTable th,
+    #databaseTable td,
+    #databaseTable input {
+      text-align: left !important;
+    }
+    input[type='number']::-webkit-outer-spin-button,
+    input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+    @keyframes slideUpFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .toast-anim { animation: slideUpFade 0.22s ease-out forwards; }
+    @keyframes smpSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes smpSpinReverse { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+    @keyframes smpProgress2s { 0% { width: 0%; } 100% { width: 100%; } }
+    @keyframes smpProgress3s { 0% { width: 0%; } 100% { width: 100%; } }
+    .loading-bar-run { animation: smpProgress2s 2s linear forwards; }
+    .logout-bar-run { animation: smpProgress3s 3s linear forwards; }
+    .logout-aesthetic-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-shadow: 0 4px 20px rgba(144, 224, 239, 0.35);
+    }
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .no-print, #appSidebar, #sidebarBackdrop, #loadingOverlay, #logoutOverlay, #loginOverlay, #usersModal { display: none !important; }
+      .print-container { box-shadow: none !important; border: none !important; max-width: 100% !important; margin: 0 !important; }
+      .table-scroll { overflow: visible !important; }
+      table { font-size: 9px !important; width: 100% !important; min-width: 0 !important; }
+      [class*="sticky-"] { position: static !important; box-shadow: none !important; }
+    }
+    body.tab-readonly #btnAddProduct,
+    body.tab-readonly #btnNextDay,
+    body.tab-readonly #btnRenameTab3,
+    body.tab-readonly #btnAddPlaningSubtab,
+    body.tab-readonly #btnImportPlaningExcel,
+    body.tab-readonly #btnImportDatabaseExcel,
+    body.tab-readonly [data-pl-rename],
+    body.tab-readonly [data-pl-delete],
+    body.tab-readonly button[data-action="copy-prod"],
+    body.tab-readonly button[data-action="edit-prod"],
+    body.tab-readonly button[data-action="del-prod"],
+    body.tab-readonly button[data-roll-action="delete"],
+    body.tab-readonly button[data-stk-action="delete"],
+    body.tab-readonly button[data-rr-action="delete"],
+    body.tab-readonly button[data-op-action="delete"],
+    body.tab-readonly button[data-pl-action="toggle-done"],
+    body.tab-readonly button[data-pl-action="delete"],
+    body.tab-readonly button[data-db-action="delete"] {
+      display: none !important;
+    }
+    body.tab-readonly table input,
+    body.tab-readonly table select,
+    body.tab-readonly #metaTanggal,
+    body.tab-readonly #metaArea,
+    body.tab-readonly #metaLine,
+    body.tab-readonly #metaDokNo {
+      pointer-events: none !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      cursor: default !important;
+    }
+    body.tab-readonly table select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: none !important;
+    }
+    body.role-user #btnAddProduct,
+    body.role-user #btnNextDay,
+    body.role-user #btnBackupData,
+    body.role-user #btnRestoreData,
+    body.role-user #btnRenameTab3,
+    body.role-user #btnAddPlaningSubtab,
+    body.role-user #btnImportPlaningExcel,
+    body.role-user #btnImportDatabaseExcel,
+    body.role-user #btnManageUsers,
+    body.role-user [data-pl-rename],
+    body.role-user [data-pl-delete],
+    body.role-user button[data-action="copy-prod"],
+    body.role-user button[data-action="edit-prod"],
+    body.role-user button[data-action="del-prod"],
+    body.role-user button[data-roll-action="delete"],
+    body.role-user button[data-stk-action="delete"],
+    body.role-user button[data-rr-action="delete"],
+    body.role-user button[data-op-action="delete"],
+    body.role-user button[data-pl-action="toggle-done"],
+    body.role-user button[data-pl-action="delete"],
+    body.role-user button[data-db-action="delete"] {
+      display: none !important;
+    }
+    body.role-user table input,
+    body.role-user table select,
+    body.role-user #metaTanggal,
+    body.role-user #metaArea,
+    body.role-user #metaLine,
+    body.role-user #metaDokNo {
+      pointer-events: none !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      cursor: default !important;
+    }
+    body.role-user table select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: none !important;
+    }
+    /* ===== KUNCI TABEL ===== */
+body.table-locked table input,
+body.table-locked table select,
+body.table-locked #metaTanggal,
+body.table-locked #metaArea,
+body.table-locked #metaLine,
+body.table-locked #metaDokNo {
+  pointer-events: none !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  cursor: default !important;
+}
+body.table-locked table select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none !important;
+}
+
+/* ===== TAB FILL (PENANDA BARIS) ===== */
+tbody tr.row-fill-running,
+tbody tr.row-fill-running td,
+tbody tr.row-fill-running [class*="sticky-"] {
+  background-color: #fef9c3 !important; /* Kuning lembut: Sedang Jalan */
+}
+tbody tr.row-fill-done,
+tbody tr.row-fill-done td,
+tbody tr.row-fill-done [class*="sticky-"] {
+  background-color: #dcfce7 !important; /* Hijau lembut: Selesai */
+}
+body.fill-mode-active tbody tr {
+  cursor: pointer !important;
+}
+body.fill-mode-active tbody tr:hover td {
+  filter: brightness(0.96);
+}
