@@ -1,0 +1,2232 @@
+/* Mode localStorage penuh (mandiri tanpa config.js eksternal) */
+    const ROW2_ITEMS = ['-', 'DISP', 'Disp', 'Header', 'label', 'Tube', 'bag', 'Toples'];
+    const ROW3_ITEMS = ['-', 'Fold', 'fold', 'label', 'bag', 'toples', 'sticker'];
+    const MULTIPLIERS = Array.from({ length: 21 }, (_, i) => i);
+    const FREEZE_STORAGE_KEY = 'smp8_freeze_panes_v1';
+    const SIDEBAR_COLLAPSED_KEY = 'smp8_sidebar_collapsed_v1';
+    const TAB3_NAME_STORAGE_KEY = 'smp8_tab3_custom_name_v1';
+    const ACTIVE_TAB_STORAGE_KEY = 'smp8_active_tab_v1';
+    const ACTIVE_DATE_STORAGE_KEY = 'smp8_active_date_v1';
+    const ACTIVE_OPNAME_SUBTAB_STORAGE_KEY = 'smp8_active_opname_subtab_v1';
+    const TOTAL_SO_META_STORAGE_KEY = 'smp8_opname_total_so_meta_v1';
+    const PLANING_SUBTABS_KEY = 'smp8_planing_subtabs_v1';
+    const ACTIVE_PLANING_SUBTAB_KEY = 'smp8_active_planing_subtab_v1';
+    const PLANING_DATA_PREFIX = 'smp8_planing_data_';
+    const USERS_STORAGE_KEY = 'smp8_users_v1';
+    const SESSION_STORAGE_KEY = 'smp8_session_v1';
+    const DEFAULT_ISO_DATE = getTodayISO('Asia/Jakarta');
+    const DEFAULT_USERS = [
+      { username: 'superadmin', password: 'superadmin123', role: 'superadmin' },
+      { username: 'admin', password: 'admin123', role: 'admin' },
+      { username: 'user', password: 'user123', role: 'user' }
+    ];
+    const OPNAME_AREA_SUBTABS = [
+      { id: 'line6_atas', label: 'Line 6 Atas', area: 'Opname', line: 'Line 6 Atas', storageKey: 'smp8_opname_line6_atas_v1' },
+      { id: 'line6_bawah', label: 'Line 6 Bawah', area: 'Opname', line: 'Line 6 Bawah', storageKey: 'smp8_opname_line6_bawah_v1' },
+      { id: 'line7_atas', label: 'Line 7 Atas', area: 'Opname', line: 'Line 7 Atas', storageKey: 'smp8_opname_line7_atas_v1' },
+      { id: 'line7_bawah', label: 'Line 7 Bawah', area: 'Opname', line: 'Line 7 Bawah', storageKey: 'smp8_opname_line7_bawah_v1' },
+      { id: 'ruang_antara', label: 'Ruang Antara', area: 'Opname', line: 'Ruang Antara', storageKey: 'smp8_opname_ruang_antara_v1' },
+      { id: 'stamping', label: 'Stamping', area: 'Opname', line: 'Stamping', storageKey: 'smp8_opname_stamping_v1' }
+    ];
+    const OPNAME_SUBTABS = [
+      ...OPNAME_AREA_SUBTABS,
+      { id: 'total_so', label: 'Total SO', area: 'Rekap SO', line: 'Semua Area (6 Line)', storageKey: TOTAL_SO_META_STORAGE_KEY, isSummary: true }
+    ];
+    const DEFAULT_PLANING_SUBTABS = [
+      { id: 'planing_1', name: 'Planing 1' },
+      { id: 'planing_2', name: 'Planing 2' }
+    ];
+    const PLANING_REQUIRED_HEADERS = [
+      'NPN', 'No.PSDD', 'ITEM', 'DOM/OF', 'Box', 'Kg',
+      'PP', 'VB', 'M.bag', 'Partisi', 'T.Partisi',
+      'Sticker 1', 'T.Sticker 1', 'Sticker 2', 'T.Sticker 2',
+      'Sticker 3', 'T.Sticker 3', 'Blister', 'Srink'
+    ];
+    const PLANING_HEADER_TO_KEY = {
+      'NPN': 'npn', 'No.PSDD': 'noPsdd', 'ITEM': 'item', 'DOM/OF': 'domOf',
+      'Box': 'box', 'Kg': 'kg', 'PP': 'pp', 'VB': 'vb', 'M.bag': 'mBag',
+      'Partisi': 'partisi', 'T.Partisi': 'tPartisi', 'Sticker 1': 'sticker1',
+      'T.Sticker 1': 'tSticker1', 'Sticker 2': 'sticker2', 'T.Sticker 2': 'tSticker2',
+      'Sticker 3': 'sticker3', 'T.Sticker 3': 'tSticker3', 'Blister': 'blister', 'Srink': 'srink'
+    };
+    function createSeedProducts() {
+      return [
+        {
+          id: 'prod-1', nama: 'Pizza 72 gr', kode: '1365 ADM', selesai: false,
+          rows: [
+            { item: 'BOX', noInv: '', awal1: '39 (48)', s1: { m: '', p: '', r: '' }, s2: { m: '', p: '', r: '' }, s3: { m: '', p: '', r: '' } },
+            { item: 'DISP', noInv: 'V215 091 190', awal1: '63', mult: { s1: 0, s2: 0, s3: 0 }, s1: { m: '', r: '' }, s2: { m: '', r: '' }, s3: { m: '', r: '' } },
+            { item: 'Fold', noInv: '', awal1: '', mult: { s1: 0, s2: 0, s3: 0 }, s1: { m: '', r: '' }, s2: { m: '', r: '' }, s3: { m: '', r: '' } }
+          ]
+        },
+        {
+          id: 'prod-2', nama: 'Pizza 88 gr', kode: '1058 AHP', selesai: false,
+          rows: [
+            { item: 'BOX', noInv: 'V216 091 118', awal1: '643 (48)', s1: { m: '', p: '', r: '' }, s2: { m: '', p: '', r: '' }, s3: { m: '', p: '', r: '' } },
+            { item: 'DISP', noInv: '', awal1: '', mult: { s1: 0, s2: 0, s3: 0 }, s1: { m: '', r: '' }, s2: { m: '', r: '' }, s3: { m: '', r: '' } },
+            { item: 'Fold', noInv: '', awal1: '', mult: { s1: 0, s2: 0, s3: 0 }, s1: { m: '', r: '' }, s2: { m: '', r: '' }, s3: { m: '', r: '' } }
+          ]
+        }
+      ];
+    }
+    const SEED_STOCKROLL = [
+      { id: 'roll-1', inventory: 'R215 091 001', item: 'Roll OPP Pizza 72 gr', gramasi: '72', c1_l6: '', c1_l7: '', c1_m: '', c2_l6: '', c2_l7: '', c2_m: '', c3_l6: '', c3_l7: '', c3_m: '', c4_l6: '', c4_l7: '' },
+      { id: 'roll-2', inventory: 'R215 091 002', item: 'Roll OPP Pizza 88 gr', gramasi: '88', c1_l6: '', c1_l7: '', c1_m: '', c2_l6: '', c2_l7: '', c2_m: '', c3_l6: '', c3_l7: '', c3_m: '', c4_l6: '', c4_l7: '' }
+    ];
+    const SEED_STOCKSTICKER = [
+      { id: 'stk-1', inventory: 'S215 091 001', item: 'Sticker Pizza 72 gr', awal1: '500', s1: { m: '', p: '', r: '' }, s2: { m: '', p: '', r: '' }, s3: { m: '', p: '', r: '' } },
+      { id: 'stk-2', inventory: 'S215 091 002', item: 'Sticker Pizza 88 gr', awal1: '350', s1: { m: '', p: '', r: '' }, s2: { m: '', p: '', r: '' }, s3: { m: '', p: '', r: '' } }
+    ];
+    const SEED_RUMUSROLL = [
+      { id: 'rr-1', inventory: 'R215 091 001', item: 'Roll OPP Pizza 72 gr', panjang: '12000', eyeMark: '15', gramasi: '72' },
+      { id: 'rr-2', inventory: 'R215 091 002', item: 'Roll OPP Pizza 88 gr', panjang: '15000', eyeMark: '20', gramasi: '88' }
+    ];
+    const SEED_DATABASE = [
+      { id: 'db-1', inventory: 'V216 091 118', namaItem: 'BOX Pizza 88 gr' },
+      { id: 'db-2', inventory: 'V215 091 190', namaItem: 'DISP Pizza 72 gr' },
+      { id: 'db-3', inventory: 'R215 091 001', namaItem: 'Roll OPP Pizza 72 gr' }
+    ];
+    function createSeedOpnameRows(subLabel) {
+      return [
+        { id: `op-${subLabel}-1`, produk: 'Pizza 72 gr', inventory: 'V216 091 118', item: 'BOX', c1: '', c2: '', c3: '', c4: '', c5: '', c6: '', c7: '' },
+        { id: `op-${subLabel}-2`, produk: 'Pizza 88 gr', inventory: 'V215 091 190', item: 'DISP', c1: '', c2: '', c3: '', c4: '', c5: '', c6: '', c7: '' }
+      ];
+    }
+    function createSeedPlaningRows(subId) {
+      if (subId === 'planing_1') {
+        return [
+          { id: 'pl-1', npn: 'NPN-001', noPsdd: 'PSDD-101', item: 'Pizza 72 gr', domOf: 'DOM', box: '40', kg: '115.2', pp: 'R215 091 001', vb: 'R215 091 002', mBag: '', partisi: '', tPartisi: '', sticker1: '', tSticker1: '', sticker2: '', tSticker2: '', sticker3: '', tSticker3: '', blister: '', srink: '', selesai: false },
+          { id: 'pl-2', npn: 'NPN-002', noPsdd: 'PSDD-102', item: 'Pizza 88 gr', domOf: 'OF', box: '25', kg: '132', pp: 'R215 091 002', vb: 'R215 091 001', mBag: '', partisi: '', tPartisi: '', sticker1: '', tSticker1: '', sticker2: '', tSticker2: '', sticker3: '', tSticker3: '', blister: '', srink: '', selesai: false }
+        ];
+      }
+      return [{ id: `pl-${Date.now()}`, npn: '', noPsdd: '', item: '', domOf: '', box: '', kg: '', pp: '', vb: '', mBag: '', partisi: '', tPartisi: '', sticker1: '', tSticker1: '', sticker2: '', tSticker2: '', sticker3: '', tSticker3: '', blister: '', srink: '', selesai: false }];
+    }
+    const TAB_CONFIG = {
+      domestik: { type: 'packing', storageKey: 'smp8_data_domestik_v1', defaultName: 'Stock Material Domestik', defaultMeta: { tanggal: '', area: 'Domestik', line: 'Line 07', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      ekspor: { type: 'packing', storageKey: 'smp8_data_ekspor_v1', defaultName: 'Stock Material Ekspor', defaultMeta: { tanggal: '', area: 'Export 1', line: 'Line 07', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      salinan3: { type: 'packing', storageKey: 'smp8_data_salinan3_v1', defaultName: 'Salinan 3', defaultMeta: { tanggal: '', area: 'Area 3', line: 'Line 07', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      stockroll: { type: 'roll', storageKey: 'smp8_data_stockroll_v1', defaultName: 'Stock Roll', defaultMeta: { tanggal: '', area: 'Roll', line: 'Line 06 & 07', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      stocksticker: { type: 'sticker', storageKey: 'smp8_data_stocksticker_v1', defaultName: 'Stock Sticker', defaultMeta: { tanggal: '', area: 'Sticker', line: 'Line 07', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      rumusroll: { type: 'rumusroll', storageKey: 'smp8_data_rumusroll_v1', defaultName: 'Rumus Roll', defaultMeta: { tanggal: '-', area: 'Roll', line: 'Line 06 & 07', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      stockopname: { type: 'opname', defaultName: 'Stock Opname', defaultMeta: { tanggal: '-', area: 'Opname', line: 'Line 6 Atas', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      planing: { type: 'planing', defaultName: 'Planing', defaultMeta: { tanggal: '-', area: 'Planing', line: 'Planing 1', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } },
+      database: { type: 'database', storageKey: 'smp8_data_database_v1', defaultName: 'Database', defaultMeta: { tanggal: '-', area: 'Master Data', line: 'Database Item', dokNo: 'FRM.PACK.09.03 (Rev. 08)' } }
+    };
+    let activeTab = 'domestik';
+    let activeOpnameSubtab = 'line6_atas';
+    let planingSubtabs = JSON.parse(JSON.stringify(DEFAULT_PLANING_SUBTABS));
+    let activePlaningSubtab = 'planing_1';
+    let planingStatusFilter = 'all';
+    let activeDateIso = DEFAULT_ISO_DATE;
+    let freezePanes = true;
+    let tab3CustomName = 'Salinan 3';
+    let editingProductId = null;
+    let confirmCallback = null;
+    let renameTarget = { type: 'tab3', subId: null };
+    let usersList = [];
+    let currentUser = null;
+    let packingState = { meta: { ...TAB_CONFIG.domestik.defaultMeta }, products: createSeedProducts() };
+    let rollState = { meta: { ...TAB_CONFIG.stockroll.defaultMeta }, rows: JSON.parse(JSON.stringify(SEED_STOCKROLL)) };
+    let stickerState = { meta: { ...TAB_CONFIG.stocksticker.defaultMeta }, rows: JSON.parse(JSON.stringify(SEED_STOCKSTICKER)) };
+    let rumusRollState = { meta: { ...TAB_CONFIG.rumusroll.defaultMeta }, rows: JSON.parse(JSON.stringify(SEED_RUMUSROLL)) };
+    let opnameState = { meta: { ...TAB_CONFIG.stockopname.defaultMeta }, rows: createSeedOpnameRows('line6_atas') };
+    let totalSoMeta = { tanggal: '-', area: 'Rekap SO', line: 'Semua Area (6 Line)', dokNo: 'FRM.PACK.09.03 (Rev. 08)' };
+    let planingState = { meta: { ...TAB_CONFIG.planing.defaultMeta }, rows: createSeedPlaningRows('planing_1') };
+    let databaseState = { meta: { ...TAB_CONFIG.database.defaultMeta }, rows: JSON.parse(JSON.stringify(SEED_DATABASE)) };
+    function isRollTab() { return activeTab === 'stockroll'; }
+    function isStickerTab() { return activeTab === 'stocksticker'; }
+    function isRumusRollTab() { return activeTab === 'rumusroll'; }
+    function isOpnameTab() { return activeTab === 'stockopname'; }
+    function isTotalSoSubtab() { return activeTab === 'stockopname' && activeOpnameSubtab === 'total_so'; }
+    function isPlaningTab() { return activeTab === 'planing'; }
+    function isDatabaseTab() { return activeTab === 'database'; }
+    const PAGE_PERM_TABS = [
+      { id: 'domestik', label: 'Stock Domestik' },
+      { id: 'ekspor', label: 'Stock Ekspor' },
+      { id: 'salinan3', label: 'Salinan 3' },
+      { id: 'stockroll', label: 'Stock Roll' },
+      { id: 'stocksticker', label: 'Stock Sticker' },
+      { id: 'rumusroll', label: 'Rumus Roll' },
+      { id: 'stockopname', label: 'Stock Opname' },
+      { id: 'planing', label: 'Planing' },
+      { id: 'database', label: 'Database' }
+    ];
+    let editingPermUsername = null;
+    function getUserPagePerm(userObj, tabId) {
+      if (!userObj) return 'read';
+      if (userObj.role === 'superadmin') return 'edit';
+      if (userObj.pagePerms && (userObj.pagePerms[tabId] === 'edit' || userObj.pagePerms[tabId] === 'read')) {
+        return userObj.pagePerms[tabId];
+      }
+      return userObj.role === 'admin' ? 'edit' : 'read';
+    }
+    function canEditTab(tabId = activeTab) {
+      if (!currentUser) return false;
+      if (currentUser.role === 'superadmin') return true;
+      const uObj = usersList.find(x => x.username.toLowerCase() === currentUser.username.toLowerCase()) || currentUser;
+      return getUserPagePerm(uObj, tabId) === 'edit';
+    }
+    function isSuperAdmin() { return currentUser && currentUser.role === 'superadmin'; }
+    function canManageAccounts() { return currentUser && (currentUser.role === 'superadmin' || currentUser.role === 'admin'); }
+    function isAdmin() { return currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin'); }
+    function dateKey(baseKey, iso = activeDateIso) { return `${baseKey}_${iso}`; }
+    function getOpnameSubtabConfig(subId = activeOpnameSubtab) { return OPNAME_SUBTABS.find(s => s.id === subId) || OPNAME_SUBTABS[0]; }
+    function getPlaningSubtabConfig(subId = activePlaningSubtab) { return planingSubtabs.find(s => s.id === subId) || planingSubtabs[0]; }
+    function getTabDisplayName(tabId) { return tabId === 'salinan3' ? (tab3CustomName || 'Salinan 3') : (TAB_CONFIG[tabId]?.defaultName || tabId); }
+    function getCurrentMeta() {
+      if (isRollTab()) return rollState.meta;
+      if (isStickerTab()) return stickerState.meta;
+      if (isRumusRollTab()) return rumusRollState.meta;
+      if (isTotalSoSubtab()) return totalSoMeta;
+      if (isOpnameTab()) return opnameState.meta;
+      if (isPlaningTab()) return planingState.meta;
+      if (isDatabaseTab()) return databaseState.meta;
+      return packingState.meta;
+    }
+    function parseIsoDate(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+    function formatIsoDate(dt) { return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
+    function addDaysIso(iso, delta) { const dt = parseIsoDate(iso); dt.setDate(dt.getDate() + delta); return formatIsoDate(dt); }
+    function formatIndonesianDate(dt) {
+      const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      return `${hari[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')} - ${String(dt.getMonth() + 1).padStart(2, '0')} - ${dt.getFullYear()}`;
+    }
+    function getTodayISO(timeZone = 'Asia/Jakarta') {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const d = parts.find(p => p.type === 'day')?.value;
+      return `${y}-${m}-${d}`;
+    }
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+    /* ===== FORMAT ANGKA PEMISAH RIBUAN (id-ID) ===== */
+    function parseNum(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      let s = String(val).trim();
+      if (!s || s === '-') return 0;
+      s = s.replace(/\s+/g, '');
+      if (s.includes(',') && s.includes('.')) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      } else if (s.includes('.')) {
+        if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+          s = s.replace(/\./g, '');
+        }
+      }
+      const n = parseFloat(s);
+      return isFinite(n) ? n : 0;
+    }
+    function toNum(val) { return parseNum(val); }
+    function formatThousands(val, maxDec = 2) {
+      const n = parseNum(val);
+      if (!isFinite(n)) return '0';
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: maxDec
+      }).format(n);
+    }
+    function formatNumInputDisplay(raw, maxDec = 4) {
+      const str = String(raw ?? '').trim();
+      if (!str || str === '-') return '';
+      const n = parseNum(str);
+      if (!isFinite(n)) return str;
+      return formatThousands(n, maxDec);
+    }
+    function parseBracketValue(raw) {
+      const str = String(raw ?? '').trim();
+      if (!str || str === '-') return { main: 0, bracket: null, hasValue: false };
+      const match = str.match(/^([+-]?[\d.,]+)\s*\(([^)]+)\)$/);
+      if (match) {
+        const mainNum = parseNum(match[1]);
+        return { main: mainNum, bracket: match[2].trim(), hasValue: true };
+      }
+      if (/^[+-]?[\d.,]+$/.test(str)) {
+        return { main: parseNum(str), bracket: null, hasValue: true };
+      }
+      return { main: 0, bracket: null, hasValue: false };
+    }
+    function formatStockWithBadge(num, bracket, showDash) {
+      if (showDash) return '<span class="text-slate-300 font-medium">-</span>';
+      const formatted = formatThousands(num, 2);
+      if (bracket !== null && bracket !== undefined && bracket !== '') {
+        return `<span class="inline-flex items-center justify-center gap-1.5 font-bold text-[#1e293b]"><span>${formatted}</span><span class="bracket-badge">${escapeHtml(bracket)}</span></span>`;
+      }
+      return `<span class="font-bold text-[#1e293b]">${formatted}</span>`;
+    }
+    function formatCalcDecimal(num, showDash, maxDec = 2) {
+      if (showDash) return '<span class="text-slate-300 font-medium">-</span>';
+      return `<span class="font-bold text-[#1e293b]">${formatThousands(num, maxDec)}</span>`;
+    }
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-rose-600 text-white border-rose-700' : type === 'info' ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-dark)]' : 'bg-[var(--brand-accent)] text-white border-[var(--brand-primary)]';
+      el.className = `toast-anim pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold ${cls}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 260); }, 2500);
+    }
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+      confirmCallback = null;
+    }
+    function updateDateStatusBadge(text, isCarryover = false) {
+      const badge = document.getElementById('dateStatusBadge');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = isCarryover
+        ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fef3c7] border border-[#d97706]/60 text-[#92400e] text-[11px] font-bold'
+        : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e6eef8] border border-[#dce3ec] text-[var(--brand-primary)] text-[11px] font-bold';
+    }
+    /* ===== AUTO-FIT LEBAR KOLOM & STICKY OFFSET ===== */
+    function autoSizeInput(el) {
+      if (!el || el.tagName !== 'INPUT') return;
+      const val = String(el.value || '');
+      const ph = String(el.placeholder || '');
+      const len = Math.max(val.length, ph.length, 2);
+      const extra = el.dataset.numInput === 'true' ? 2.5 : 1.5;
+      el.style.width = (len + extra) + 'ch';
+      el.classList.add('auto-fit-input');
+    }
+    function autoSizeAllInputs(scope = document) {
+      scope.querySelectorAll('table input').forEach(autoSizeInput);
+      scope.querySelectorAll('table select').forEach(s => s.classList.add('auto-fit-select'));
+    }
+    function updateStickyOffsets() {
+      const tableDefs = [
+        { id: 'stockTable', cls: ['.sticky-col-no', '.sticky-col-produk', '.sticky-col-item', '.sticky-col-inv'] },
+        { id: 'rollTable', cls: ['.sticky-roll-no', '.sticky-roll-inv', '.sticky-roll-item', '.sticky-roll-gramasi'] },
+        { id: 'stickerTable', cls: ['.sticky-stk-no', '.sticky-stk-inv', '.sticky-stk-item'] },
+        { id: 'rumusRollTable', cls: ['.sticky-rr-no', '.sticky-rr-inv', '.sticky-rr-item'] },
+        { id: 'opnameTable', cls: ['.sticky-so-no', '.sticky-so-produk', '.sticky-so-inv', '.sticky-so-item'] },
+        { id: 'totalSoTable', cls: ['.sticky-so-no', '.sticky-so-produk', '.sticky-so-inv', '.sticky-so-item'] },
+        { id: 'planingTable', cls: ['.sticky-pl-no', '.sticky-pl-npn', '.sticky-pl-psdd', '.sticky-pl-item'] },
+        { id: 'databaseTable', cls: ['.sticky-db-no', '.sticky-db-inv', '.sticky-db-item'] }
+      ];
+      requestAnimationFrame(() => {
+        tableDefs.forEach(def => {
+          const tbl = document.getElementById(def.id);
+          if (!tbl || tbl.offsetParent === null) return;
+          let left = 0;
+          def.cls.forEach((selector) => {
+            const firstTh = tbl.querySelector(`thead th${selector}`);
+            if (!firstTh) return;
+            const cells = tbl.querySelectorAll(selector);
+            cells.forEach(c => {
+              if (!tbl.classList.contains('no-freeze')) {
+                c.style.left = left + 'px';
+              } else {
+                c.style.left = '';
+              }
+            });
+            left += firstTh.offsetWidth;
+          });
+        });
+      });
+    }
+    window.addEventListener('resize', updateStickyOffsets);
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.closest('table') && e.target.tagName === 'INPUT') {
+        autoSizeInput(e.target);
+        updateStickyOffsets();
+      }
+    });
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if (el && el.closest('table') && el.dataset.numInput === 'true') {
+        const raw = String(el.value || '').trim();
+        if (raw && raw !== '-') {
+          const n = parseNum(raw);
+          el.value = isFinite(n) ? String(n).replace('.', ',') : raw;
+          autoSizeInput(el);
+        }
+      }
+    });
+    document.addEventListener('focusout', (e) => {
+      const el = e.target;
+      if (el && el.closest('table') && el.dataset.numInput === 'true') {
+        const raw = String(el.value || '').trim();
+        if (raw && raw !== '-') {
+          el.value = formatNumInputDisplay(raw, 4);
+          autoSizeInput(el);
+          updateStickyOffsets();
+        }
+      }
+    });
+    /* ===== KALKULASI ===== */
+    function computeProduct(prod) {
+      const r0 = prod.rows[0], r1 = prod.rows[1], r2 = prod.rows[2];
+      const p1_b = toNum(r0.s1?.p), p2_b = toNum(r0.s2?.p), p3_b = toNum(r0.s3?.p);
+      const r1_p1 = p1_b * toNum(r1.mult?.s1), r1_p2 = p2_b * toNum(r1.mult?.s2), r1_p3 = p3_b * toNum(r1.mult?.s3);
+      const r2_p1 = r1_p1 * toNum(r2.mult?.s1), r2_p2 = r1_p2 * toNum(r2.mult?.s2), r2_p3 = r1_p3 * toNum(r2.mult?.s3);
+      const pRows = [{ s1: p1_b, s2: p2_b, s3: p3_b }, { s1: r1_p1, s2: r1_p2, s3: r1_p3 }, { s1: r2_p1, s2: r2_p2, s3: r2_p3 }];
+      return prod.rows.map((row, idx) => {
+        const parsed = parseBracketValue(row.awal1);
+        const m1 = toNum(row.s1?.m), rj1 = toNum(row.s1?.r), pk1 = pRows[idx].s1;
+        const m2 = toNum(row.s2?.m), rj2 = toNum(row.s2?.r), pk2 = pRows[idx].s2;
+        const m3 = toNum(row.s3?.m), rj3 = toNum(row.s3?.r), pk3 = pRows[idx].s3;
+        const awal2 = parsed.main + m1 - pk1 - rj1;
+        const awal3 = awal2 + m2 - pk2 - rj2;
+        const akhir3 = awal3 + m3 - pk3 - rj3;
+        const hasAny = parsed.hasValue || m1 !== 0 || pk1 !== 0 || rj1 !== 0 || m2 !== 0 || pk2 !== 0 || rj2 !== 0 || m3 !== 0 || pk3 !== 0 || rj3 !== 0;
+        const keepBracket = (idx === 0) ? parsed.bracket : null;
+        return { awal1Main: parsed.main, awal1Bracket: parsed.bracket, keepBracket, hasAny, pakai: pRows[idx], awal2, awal3, akhir3 };
+      });
+    }
+    function computeStickerRow(row) {
+      const a1 = toNum(row.awal1);
+      const m1 = toNum(row.s1?.m), p1 = toNum(row.s1?.p), r1 = toNum(row.s1?.r);
+      const m2 = toNum(row.s2?.m), p2 = toNum(row.s2?.p), r2 = toNum(row.s2?.r);
+      const m3 = toNum(row.s3?.m), p3 = toNum(row.s3?.p), r3 = toNum(row.s3?.r);
+      const awal2 = a1 + m1 - p1 - r1, awal3 = awal2 + m2 - p2 - r2, akhir3 = awal3 + m3 - p3 - r3;
+      const hasAny = (row.awal1 !== '' && row.awal1 !== undefined) || m1 || p1 || r1 || m2 || p2 || r2 || m3 || p3 || r3;
+      return { awal2, awal3, akhir3, hasAny };
+    }
+    function computeRumusRollRow(row) {
+      const panjang = toNum(row.panjang), eyeMark = toNum(row.eyeMark), gramasi = toNum(row.gramasi);
+      const validEye = eyeMark > 0;
+      const jumlahPP = validEye ? (panjang / eyeMark) : 0;
+      const produkKg = validEye ? ((gramasi * jumlahPP) / 1000) : 0;
+      const hasInput = (row.panjang !== '' && row.panjang !== undefined) || (row.eyeMark !== '' && row.eyeMark !== undefined) || (row.gramasi !== '' && row.gramasi !== undefined);
+      return { jumlahPP, produkKg, validEye, hasInput };
+    }
+    function computeOpnameRow(row) {
+      let total = 0, hasAny = false;
+      ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'].forEach(c => {
+        if (row[c] !== '' && row[c] !== null && row[c] !== undefined) hasAny = true;
+        total += toNum(row[c]);
+      });
+      return { total, hasAny };
+    }
+    function getRumusRollMapForPlaning() {
+      const map = new Map();
+      let rows = [];
+      try {
+        const raw = localStorage.getItem(TAB_CONFIG.rumusroll.storageKey);
+        if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed?.rows)) rows = parsed.rows; }
+      } catch (e) {}
+      if (rows.length === 0) rows = SEED_RUMUSROLL;
+      rows.forEach(r => {
+        const inv = String(r.inventory ?? '').trim();
+        if (!inv) return;
+        const c = computeRumusRollRow(r);
+        if (c.validEye && c.produkKg > 0) map.set(inv.toLowerCase(), { inv, produkKg: c.produkKg });
+      });
+      return map;
+    }
+    function refreshRumusRollDatalist() {
+      const dl = document.getElementById('rumusRollInvList');
+      if (!dl) return;
+      dl.innerHTML = Array.from(getRumusRollMapForPlaning().values()).map(v => `<option value="${escapeHtml(v.inv)}">${formatThousands(v.produkKg, 3)} kg</option>`).join('');
+    }
+    function computePlaningCell(kgRaw, codeRaw, rollMap) {
+      const code = String(codeRaw ?? '').trim(), kg = toNum(kgRaw);
+      if (!code) return { status: 'empty', valid: false, text: '-' };
+      const match = rollMap.get(code.toLowerCase());
+      if (!match || match.produkKg <= 0) return { status: 'missing', valid: false, text: '-' };
+      if (kgRaw === '' || kgRaw === null || kgRaw === undefined || kg === 0) return { status: 'nokg', valid: false, text: '-' };
+      const val = kg / match.produkKg;
+      return { status: 'ok', valid: true, value: val, text: formatThousands(val, 2), divisor: formatThousands(match.produkKg, 3) };
+    }
+    function formatPlaningCalcHtml(res) {
+      if (res.status === 'ok') return `<div class="flex flex-col items-center leading-tight"><span class="font-extrabold text-[var(--brand-primary)]">${res.text}</span><span class="text-[9px] text-[#64748b]">÷ ${res.divisor}</span></div>`;
+      if (res.status === 'missing') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[9px] font-bold">! Kode</span>`;
+      return `<span class="text-slate-300 font-medium">-</span>`;
+    }
+    /* ===== STORAGE & STATE ===== */
+    function loadPreferences() {
+      try {
+        const sf = localStorage.getItem(FREEZE_STORAGE_KEY); if (sf !== null) freezePanes = sf === 'true';
+        const sc = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+        if (sc === 'true') document.getElementById('appSidebar').classList.add('sidebar-collapsed');
+        const sn = localStorage.getItem(TAB3_NAME_STORAGE_KEY); if (sn && sn.trim()) tab3CustomName = sn.trim();
+        const st = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY); if (st && TAB_CONFIG[st]) activeTab = st;
+        const sd = localStorage.getItem(ACTIVE_DATE_STORAGE_KEY); if (sd && /^\d{4}-\d{2}-\d{2}$/.test(sd)) activeDateIso = sd;
+        const ss = localStorage.getItem(ACTIVE_OPNAME_SUBTAB_STORAGE_KEY); if (ss && OPNAME_SUBTABS.some(s => s.id === ss)) activeOpnameSubtab = ss;
+        const ps = localStorage.getItem(PLANING_SUBTABS_KEY);
+        if (ps) { const parsed = JSON.parse(ps); if (Array.isArray(parsed) && parsed.length > 0) planingSubtabs = parsed; }
+        const aps = localStorage.getItem(ACTIVE_PLANING_SUBTAB_KEY);
+        activePlaningSubtab = (aps && planingSubtabs.some(s => s.id === aps)) ? aps : planingSubtabs[0].id;
+      } catch (e) {}
+    }
+    function savePlaningSubtabs() { try { localStorage.setItem(PLANING_SUBTABS_KEY, JSON.stringify(planingSubtabs)); } catch (e) {} }
+    function findLatestSavedBefore(baseKey, targetIso) {
+      let bestDate = null;
+      const prefix = `${baseKey}_`;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || !k.startsWith(prefix)) continue;
+          const d = k.slice(prefix.length);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < targetIso && (!bestDate || d > bestDate)) bestDate = d;
+        }
+      } catch (e) {}
+      if (!bestDate) return null;
+      try { const raw = localStorage.getItem(`${baseKey}_${bestDate}`); return raw ? { date: bestDate, data: JSON.parse(raw) } : null; } catch (e) { return null; }
+    }
+    function getOpnameAreaRowsFromStorage(subCfg) {
+      try { const raw = localStorage.getItem(subCfg.storageKey); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p?.rows)) return p.rows; } } catch (e) {}
+      return createSeedOpnameRows(subCfg.id);
+    }
+    function loadOpnameSubtabState(subId = activeOpnameSubtab) {
+      const subCfg = getOpnameSubtabConfig(subId);
+      if (subId === 'total_so') {
+        try {
+          const raw = localStorage.getItem(TOTAL_SO_META_STORAGE_KEY);
+          if (raw) {
+            totalSoMeta = { ...totalSoMeta, ...JSON.parse(raw), tanggal: '-' };
+            updateDateStatusBadge('Total SO (tanpa tanggal)', false);
+            return;
+          }
+        } catch (e) {}
+        totalSoMeta = { tanggal: '-', area: 'Rekap SO', line: 'Semua Area (6 Line)', dokNo: 'FRM.PACK.09.03 (Rev. 08)' };
+        updateDateStatusBadge('Total SO (tanpa tanggal)', false);
+        return;
+      }
+      try {
+        const raw = localStorage.getItem(subCfg.storageKey);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p?.meta && Array.isArray(p.rows)) {
+            opnameState = p;
+            opnameState.meta.tanggal = '-';
+            updateDateStatusBadge('Data tersimpan (tanpa tanggal)', false);
+            return;
+          }
+        }
+      } catch (e) {}
+      opnameState = { meta: { tanggal: '-', area: subCfg.area, line: subCfg.label, dokNo: 'FRM.PACK.09.03 (Rev. 08)' }, rows: createSeedOpnameRows(subCfg.id) };
+      updateDateStatusBadge('Data tersimpan (tanpa tanggal)', false);
+    }
+    function loadPlaningSubtabState(subId = activePlaningSubtab) {
+      const subCfg = getPlaningSubtabConfig(subId);
+      const storageKey = `${PLANING_DATA_PREFIX}${subCfg.id}`;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p?.meta && Array.isArray(p.rows)) {
+            planingState = p;
+            updateDateStatusBadge(`Sub-halaman ${subCfg.name} tersimpan`, false);
+            return;
+          }
+        }
+      } catch (e) {}
+      planingState = {
+        meta: { tanggal: '-', area: 'Planing', line: subCfg.name, dokNo: 'FRM.PACK.09.03 (Rev. 08)' },
+        rows: createSeedPlaningRows(subCfg.id)
+      };
+      updateDateStatusBadge(`Sub-halaman ${subCfg.name}`, false);
+    }
+    function loadTabState(tabId) {
+      const cfg = TAB_CONFIG[tabId]; if (!cfg) return;
+      const indoDate = formatIndonesianDate(parseIsoDate(activeDateIso));
+      if (tabId === 'stockopname') { loadOpnameSubtabState(activeOpnameSubtab); return; }
+      if (tabId === 'planing') { refreshRumusRollDatalist(); loadPlaningSubtabState(activePlaningSubtab); return; }
+      if (tabId === 'rumusroll') {
+        try {
+          const raw = localStorage.getItem(cfg.storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.meta && Array.isArray(parsed.rows)) {
+              rumusRollState = parsed;
+              updateDateStatusBadge('Data tersimpan (tanpa tanggal)', false);
+              return;
+            }
+          }
+        } catch (e) {}
+
+        if (window.SupabasePatch?.pullTabFromRemote) {
+  window.SupabasePatch.pullTabFromRemote({
+    tabId,
+    activeDateIso,
+    activeOpnameSubtab,
+    activePlaningSubtab
+  }).then((remote) => {
+    if (!remote || activeTab !== tabId) return;
+    if (remote.meta) {
+      if (isRollTab()) rollState.meta = { ...rollState.meta, ...remote.meta };
+      else if (isStickerTab()) stickerState.meta = { ...stickerState.meta, ...remote.meta };
+      else if (isRumusRollTab()) rumusRollState.meta = { ...rumusRollState.meta, ...remote.meta };
+      else if (isDatabaseTab()) databaseState.meta = { ...databaseState.meta, ...remote.meta };
+      else if (isTotalSoSubtab()) totalSoMeta = { ...totalSoMeta, ...remote.meta };
+      else if (isOpnameTab()) opnameState.meta = { ...opnameState.meta, ...remote.meta };
+      else if (isPlaningTab()) planingState.meta = { ...planingState.meta, ...remote.meta };
+      else packingState.meta = { ...packingState.meta, ...remote.meta };
+    }
+    if (isRollTab() && Array.isArray(remote.rows) && remote.rows.length) rollState.rows = remote.rows;
+    else if (isStickerTab() && Array.isArray(remote.rows) && remote.rows.length) stickerState.rows = remote.rows;
+    else if (isRumusRollTab() && Array.isArray(remote.rows) && remote.rows.length) rumusRollState.rows = remote.rows;
+    else if (isDatabaseTab() && Array.isArray(remote.rows) && remote.rows.length) databaseState.rows = remote.rows;
+    else if (isOpnameTab() && !isTotalSoSubtab() && Array.isArray(remote.rows) && remote.rows.length) opnameState.rows = remote.rows;
+    else if (isPlaningTab() && Array.isArray(remote.rows) && remote.rows.length) planingState.rows = remote.rows;
+    else if (!isRollTab() && !isStickerTab() && !isRumusRollTab() && !isDatabaseTab() && !isOpnameTab() && !isPlaningTab() && Array.isArray(remote.products) && remote.products.length) {
+      packingState.products = remote.products;
+    }
+    renderMeta();
+    updateHeaderAndTabsUI();
+    renderActiveTable();
+  });
+}
+
+        rumusRollState = { meta: { ...cfg.defaultMeta, tanggal: '-' }, rows: JSON.parse(JSON.stringify(SEED_RUMUSROLL)) };
+        updateDateStatusBadge('Data Rumus Roll', false);
+        return;
+      }
+      if (tabId === 'database') {
+        try {
+          const raw = localStorage.getItem(cfg.storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.meta && Array.isArray(parsed.rows)) {
+              databaseState = parsed;
+              updateDateStatusBadge('Data tersimpan (tanpa tanggal)', false);
+              return;
+            }
+          }
+        } catch (e) {}
+        databaseState = { meta: { ...cfg.defaultMeta, tanggal: '-' }, rows: JSON.parse(JSON.stringify(SEED_DATABASE)) };
+        updateDateStatusBadge('Data Database', false);
+        return;
+      }
+      try {
+        const raw = localStorage.getItem(dateKey(cfg.storageKey));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (tabId === 'stockroll' && parsed?.meta && Array.isArray(parsed.rows)) { rollState = parsed; updateDateStatusBadge(`Data tersimpan • ${activeDateIso}`, false); return; }
+          if (tabId === 'stocksticker' && parsed?.meta && Array.isArray(parsed.rows)) { stickerState = parsed; updateDateStatusBadge(`Data tersimpan • ${activeDateIso}`, false); return; }
+          if (cfg.type === 'packing' && parsed?.meta && Array.isArray(parsed.products)) { packingState = parsed; updateDateStatusBadge(`Data tersimpan • ${activeDateIso}`, false); return; }
+        }
+      } catch (e) {}
+      if (cfg.type === 'packing') {
+        const prev = findLatestSavedBefore(cfg.storageKey, activeDateIso);
+        if (prev?.data?.products) {
+          const carried = JSON.parse(JSON.stringify(prev.data.products));
+          carried.forEach(p => {
+            const calcArr = computeProduct(p);
+            p.rows.forEach((r, rIdx) => {
+              const c = calcArr[rIdx];
+              r.awal1 = c.hasAny ? (c.keepBracket ? `${formatThousands(c.akhir3, 2)} (${c.keepBracket})` : String(Math.round(c.akhir3 * 100) / 100)) : '';
+              r.s1 = rIdx === 0 ? { m: '', p: '', r: '' } : { m: '', r: '' };
+              r.s2 = rIdx === 0 ? { m: '', p: '', r: '' } : { m: '', r: '' };
+              r.s3 = rIdx === 0 ? { m: '', p: '', r: '' } : { m: '', r: '' };
+            });
+          });
+          packingState = { meta: { ...cfg.defaultMeta, tanggal: indoDate }, products: carried };
+          updateDateStatusBadge(`Carryover dari ${prev.date} → ${activeDateIso}`, true); return;
+        }
+        packingState = { meta: { ...cfg.defaultMeta, tanggal: indoDate }, products: createSeedProducts() };
+        updateDateStatusBadge(`Data awal • ${activeDateIso}`, false); return;
+      }
+      if (tabId === 'stocksticker') {
+        const prev = findLatestSavedBefore(cfg.storageKey, activeDateIso);
+        if (prev?.data?.rows) {
+          const carried = JSON.parse(JSON.stringify(prev.data.rows));
+          carried.forEach(r => { const c = computeStickerRow(r); r.awal1 = c.hasAny ? String(Math.round(c.akhir3 * 100) / 100) : ''; r.s1 = { m: '', p: '', r: '' }; r.s2 = { m: '', p: '', r: '' }; r.s3 = { m: '', p: '', r: '' }; });
+          stickerState = { meta: { ...cfg.defaultMeta, tanggal: indoDate }, rows: carried };
+          updateDateStatusBadge(`Carryover dari ${prev.date} → ${activeDateIso}`, true); return;
+        }
+        stickerState = { meta: { ...cfg.defaultMeta, tanggal: indoDate }, rows: JSON.parse(JSON.stringify(SEED_STOCKSTICKER)) };
+        updateDateStatusBadge(`Data awal • ${activeDateIso}`, false); return;
+      }
+      if (tabId === 'stockroll') rollState = { meta: { ...cfg.defaultMeta, tanggal: indoDate }, rows: JSON.parse(JSON.stringify(SEED_STOCKROLL)) };
+      updateDateStatusBadge(`Data awal • ${activeDateIso}`, false);
+    }
+    function saveState() {
+      try {
+        if (isRollTab()) localStorage.setItem(dateKey(TAB_CONFIG.stockroll.storageKey), JSON.stringify(rollState));
+        else if (isStickerTab()) localStorage.setItem(dateKey(TAB_CONFIG.stocksticker.storageKey), JSON.stringify(stickerState));
+        else if (isRumusRollTab()) localStorage.setItem(TAB_CONFIG.rumusroll.storageKey, JSON.stringify(rumusRollState));
+        else if (isDatabaseTab()) localStorage.setItem(TAB_CONFIG.database.storageKey, JSON.stringify(databaseState));
+        else if (isTotalSoSubtab()) localStorage.setItem(TOTAL_SO_META_STORAGE_KEY, JSON.stringify(totalSoMeta));
+        else if (isOpnameTab()) localStorage.setItem(getOpnameSubtabConfig().storageKey, JSON.stringify(opnameState));
+        else if (isPlaningTab()) localStorage.setItem(`${PLANING_DATA_PREFIX}${getPlaningSubtabConfig().id}`, JSON.stringify(planingState));
+        else localStorage.setItem(dateKey(TAB_CONFIG[activeTab].storageKey), JSON.stringify(packingState));
+        if (isPlaningTab()) updateDateStatusBadge(`Sub-halaman ${getPlaningSubtabConfig().name} tersimpan`, false);
+        else if (isTotalSoSubtab()) updateDateStatusBadge('Total SO (tanpa tanggal)', false);
+        else if (isRumusRollTab() || isDatabaseTab() || isOpnameTab()) updateDateStatusBadge('Data tersimpan (tanpa tanggal)', false);
+        else updateDateStatusBadge(`Data tersimpan • ${activeDateIso}`, false);
+      } catch (e) {}
+    }
+    if (window.SupabasePatch?.scheduleRemoteSave) {
+  window.SupabasePatch.scheduleRemoteSave({
+    activeTab,
+    activeDateIso,
+    activeOpnameSubtab,
+    activePlaningSubtab,
+    isRoll: isRollTab(),
+    isSticker: isStickerTab(),
+    isRumusRoll: isRumusRollTab(),
+    isDatabase: isDatabaseTab(),
+    isTotalSo: isTotalSoSubtab(),
+    isOpname: isOpnameTab(),
+    isPlaning: isPlaningTab(),
+    meta: getCurrentMeta(),
+    packingState,
+    rollState,
+    stickerState,
+    rumusRollState,
+    opnameState,
+    planingState,
+    databaseState,
+    planingSubtabs
+  });
+}
+
+    /* ===== UI HELPERS ===== */
+    function applyFreezeUI() {
+      ['stockTable', 'rollTable', 'stickerTable', 'rumusRollTable', 'opnameTable', 'totalSoTable', 'planingTable', 'databaseTable'].forEach(id => {
+        const tbl = document.getElementById(id); if (tbl) tbl.classList.toggle('no-freeze', !freezePanes);
+      });
+      const btn = document.getElementById('btnToggleFreeze');
+      const iconEl = document.getElementById('freezeIcon');
+      const textEl = document.getElementById('freezeText');
+      if (freezePanes) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--brand-accent)] bg-[#e6eef8] text-[var(--brand-primary)] text-xs font-bold transition cursor-pointer shadow-xs';
+        iconEl.textContent = '🔒'; textEl.textContent = 'Bekukan Panel: Aktif';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#dce3ec] bg-[#f4f7fa] text-[#64748b] text-xs font-bold transition cursor-pointer shadow-xs';
+        iconEl.textContent = '🔓'; textEl.textContent = 'Bekukan Panel: Mati';
+      }
+    }
+    function renderMeta() {
+      const m = getCurrentMeta();
+      document.getElementById('pageDatePicker').value = activeDateIso;
+      document.getElementById('metaTanggal').value = (isPlaningTab() || isRumusRollTab() || isDatabaseTab() || isOpnameTab()) ? '-' : (m.tanggal || formatIndonesianDate(parseIsoDate(activeDateIso)));
+      document.getElementById('metaArea').value = m.area || '';
+      document.getElementById('metaLine').value = m.line || '';
+      document.getElementById('metaDokNo').value = m.dokNo || '';
+    }
+    function updateOpnameSubtabsUI() {
+      document.querySelectorAll('.subtab-btn').forEach(btn => {
+        const subId = btn.dataset.subtab, isActive = subId === activeOpnameSubtab, isTotal = subId === 'total_so';
+        if (isActive) btn.className = isTotal ? 'subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-[var(--brand-primary)] text-white border-[var(--brand-dark)] inline-flex items-center gap-1.5 cursor-pointer' : 'subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-[var(--brand-accent)] text-white border-[var(--brand-primary)] cursor-pointer';
+        else btn.className = isTotal ? 'subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#fef3c7] text-[#92400e] border-[#d97706]/50 inline-flex items-center gap-1.5 cursor-pointer' : 'subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-[var(--brand-primary)] border-[#dce3ec] cursor-pointer';
+      });
+    }
+    function renderPlaningSubtabsUI() {
+      const listEl = document.getElementById('planingSubtabsList'); if (!listEl) return;
+      listEl.innerHTML = planingSubtabs.map(sub => {
+        const isActive = sub.id === activePlaningSubtab;
+        const cls = isActive ? 'bg-[var(--brand-accent)] text-white border-[var(--brand-primary)]' : 'bg-white text-[var(--brand-primary)] border-[#dce3ec]';
+        return `<div class="inline-flex items-center rounded-xl border ${cls} overflow-hidden">
+          <button type="button" data-pl-subtab="${sub.id}" class="px-3 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap">${escapeHtml(sub.name)}</button>
+          <button type="button" data-pl-rename="${sub.id}" class="px-1.5 py-1.5 border-l ${isActive ? 'border-white/25' : 'border-[#dce3ec]'} cursor-pointer text-[10px]">✎</button>
+          ${planingSubtabs.length > 1 ? `<button type="button" data-pl-delete="${sub.id}" class="px-1.5 py-1.5 border-l ${isActive ? 'border-white/25' : 'border-[#dce3ec] text-rose-500'} cursor-pointer text-[10px]">✕</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+    function updateHeaderAndTabsUI() {
+      document.getElementById('tabNameSalinan3').textContent = tab3CustomName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === activeTab;
+        if (isActive) {
+          btn.classList.add('bg-white/20', 'text-white', 'border', 'border-white/30', 'shadow-sm');
+          btn.classList.remove('text-blue-100/85', 'hover:bg-white/10');
+        } else {
+          btn.classList.remove('bg-white/20', 'text-white', 'border', 'border-white/30', 'shadow-sm');
+          btn.classList.add('text-blue-100/85', 'hover:bg-white/10');
+        }
+      });
+      document.getElementById('opnameSubNavSection').classList.toggle('hidden', !isOpnameTab());
+      if (isOpnameTab()) updateOpnameSubtabsUI();
+      document.getElementById('planingSubNavSection').classList.toggle('hidden', !isPlaningTab());
+      if (isPlaningTab()) renderPlaningSubtabsUI();
+      const dateNav = document.getElementById('dateNavSection');
+      if (dateNav) dateNav.classList.toggle('hidden', isPlaningTab() || isRumusRollTab() || isDatabaseTab() || isOpnameTab());
+      const btnAdd = document.getElementById('btnAddProduct');
+      const btnImportDb = document.getElementById('btnImportDatabaseExcel');
+      const btnNext = document.getElementById('btnNextDay');
+      const badgeLegend = document.getElementById('badgeLegend');
+      const totalSoInfo = document.getElementById('totalSoInfoBadge');
+      ['packingTableWrapper', 'rollTableWrapper', 'stickerTableWrapper', 'rumusRollTableWrapper', 'opnameTableWrapper', 'totalSoTableWrapper', 'planingTableWrapper', 'databaseTableWrapper'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      btnAdd.classList.remove('hidden'); totalSoInfo.classList.add('hidden');
+      if (btnImportDb) btnImportDb.classList.toggle('hidden', !isDatabaseTab());
+      if (isRollTab()) {
+        document.getElementById('headerTitle').textContent = 'STOCK ROLL';
+        document.getElementById('btnAddLabel').textContent = 'Tambah Baris';
+        btnNext.classList.add('hidden'); badgeLegend.classList.add('hidden');
+        document.getElementById('helperNote').textContent = 'Semua sel dapat diedit langsung dan tersimpan otomatis';
+        document.getElementById('rollTableWrapper').classList.remove('hidden');
+      } else if (isStickerTab()) {
+        document.getElementById('headerTitle').textContent = 'STOCK STICKER';
+        document.getElementById('btnAddLabel').textContent = 'Tambah Baris';
+        btnNext.classList.remove('hidden'); badgeLegend.classList.add('hidden');
+        document.getElementById('helperNote').textContent = 'Salin Akhir Shift 3 → Awal Shift 1 hari berikutnya';
+        document.getElementById('stickerTableWrapper').classList.remove('hidden');
+      } else if (isRumusRollTab()) {
+        document.getElementById('headerTitle').textContent = 'RUMUS ROLL';
+        document.getElementById('btnAddLabel').textContent = 'Tambah Baris';
+        btnNext.classList.add('hidden'); badgeLegend.classList.add('hidden');
+        document.getElementById('helperNote').textContent = 'PP (pcs) = Panjang ÷ Eye Mark • Produk (kg) = Gramasi × PP ÷ 1000';
+        document.getElementById('rumusRollTableWrapper').classList.remove('hidden');
+      } else if (isTotalSoSubtab()) {
+        document.getElementById('headerTitle').textContent = 'STOCK OPNAME — TOTAL SO';
+        btnAdd.classList.add('hidden'); btnNext.classList.add('hidden'); badgeLegend.classList.add('hidden'); totalSoInfo.classList.remove('hidden');
+        document.getElementById('helperNote').textContent = 'Rekap otomatis dari 6 area berdasarkan Inventory';
+        document.getElementById('totalSoTableWrapper').classList.remove('hidden');
+      } else if (isOpnameTab()) {
+        document.getElementById('headerTitle').textContent = `STOCK OPNAME — ${getOpnameSubtabConfig().label.toUpperCase()}`;
+        document.getElementById('btnAddLabel').textContent = 'Tambah Baris';
+        btnNext.classList.add('hidden'); badgeLegend.classList.add('hidden');
+        document.getElementById('helperNote').textContent = 'Total = 1 + 2 + 3 + 4 + 5 + 6 + 7 (otomatis masuk ke Total SO)';
+        document.getElementById('opnameTableWrapper').classList.remove('hidden');
+      } else if (isPlaningTab()) {
+        document.getElementById('headerTitle').textContent = `PLANING — ${getPlaningSubtabConfig().name.toUpperCase()}`;
+        document.getElementById('btnAddLabel').textContent = 'Tambah Baris';
+        btnNext.classList.add('hidden'); badgeLegend.classList.add('hidden');
+        document.getElementById('helperNote').textContent = 'T.PP & T.VB = Kg ÷ Produk (kg) dari Rumus Roll';
+        document.getElementById('planingTableWrapper').classList.remove('hidden');
+      } else if (isDatabaseTab()) {
+        document.getElementById('headerTitle').textContent = 'DATABASE';
+        document.getElementById('btnAddLabel').textContent = 'Tambah Baris';
+        btnNext.classList.add('hidden'); badgeLegend.classList.add('hidden');
+        document.getElementById('helperNote').textContent = 'Master data Inventory & Nama Item (tersimpan otomatis tanpa tanggal)';
+        document.getElementById('databaseTableWrapper').classList.remove('hidden');
+      } else {
+        const displayName = getTabDisplayName(activeTab).toUpperCase();
+        const lineText = (packingState.meta.line || '').trim();
+        document.getElementById('headerTitle').textContent = lineText ? `${displayName} — ${lineText}` : displayName;
+        document.getElementById('btnAddLabel').textContent = 'Tambah Produk';
+        btnNext.classList.remove('hidden'); badgeLegend.classList.remove('hidden');
+        document.getElementById('helperNote').textContent = 'Salin Akhir Shift 3 → Awal Shift 1 hari berikutnya';
+        document.getElementById('packingTableWrapper').classList.remove('hidden');
+      }
+    }
+    function closeMobileSidebar() {
+      document.getElementById('appSidebar').classList.remove('mobile-open');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+    function switchTab(tabId) {
+      if (!TAB_CONFIG[tabId]) return;
+      activeTab = tabId; try { localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tabId); } catch (e) {}
+      document.getElementById('searchInput').value = '';
+      loadTabState(tabId); renderMeta(); updateHeaderAndTabsUI(); applyFreezeUI(); applyTabPermissionUI(); renderActiveTable();
+      closeMobileSidebar();
+    }
+    function switchOpnameSubtab(subId) {
+      if (!OPNAME_SUBTABS.some(s => s.id === subId)) return;
+      activeOpnameSubtab = subId; try { localStorage.setItem(ACTIVE_OPNAME_SUBTAB_STORAGE_KEY, subId); } catch (e) {}
+      document.getElementById('searchInput').value = '';
+      loadOpnameSubtabState(subId); renderMeta(); updateHeaderAndTabsUI(); applyFreezeUI(); renderActiveTable();
+    }
+    function switchPlaningSubtab(subId) {
+      if (!planingSubtabs.some(s => s.id === subId)) return;
+      activePlaningSubtab = subId; try { localStorage.setItem(ACTIVE_PLANING_SUBTAB_KEY, subId); } catch (e) {}
+      document.getElementById('searchInput').value = '';
+      refreshRumusRollDatalist(); loadPlaningSubtabState(subId); renderMeta(); updateHeaderAndTabsUI(); applyFreezeUI(); renderActiveTable();
+    }
+    function changeActiveDate(newIso) {
+      if (!newIso || !/^\d{4}-\d{2}-\d{2}$/.test(newIso)) return;
+      activeDateIso = newIso; try { localStorage.setItem(ACTIVE_DATE_STORAGE_KEY, newIso); } catch (e) {}
+      loadTabState(activeTab); renderMeta(); updateHeaderAndTabsUI(); renderActiveTable();
+    }
+    /* ===== RENDER TABEL ===== */
+    function renderActiveTable() {
+      if (isRollTab()) renderRollTable();
+      else if (isStickerTab()) renderStickerTable();
+      else if (isRumusRollTab()) renderRumusRollTable();
+      else if (isTotalSoSubtab()) renderTotalSoTable();
+      else if (isOpnameTab()) renderOpnameTable();
+      else if (isPlaningTab()) renderPlaningTable();
+      else if (isDatabaseTab()) renderDatabaseTable();
+      else renderPackingTable();
+      autoSizeAllInputs();
+      updateStickyOffsets();
+    }
+    function buildMultiplierOptions(sel) { return MULTIPLIERS.map(n => `<option value="${n}" ${Number(sel) === n ? 'selected' : ''}>×${n}</option>`).join(''); }
+    function renderPackingTable() {
+      const tbody = document.getElementById('stockTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const filtered = packingState.products.filter(p => !query || (p.nama || '').toLowerCase().includes(query) || (p.kode || '').toLowerCase().includes(query) || p.rows.some(r => (r.noInv || '').toLowerCase().includes(query)));
+      document.getElementById('tableSummary').textContent = `Menampilkan ${formatThousands(filtered.length, 0)} dari ${formatThousands(packingState.products.length, 0)} produk (${formatThousands(filtered.length * 3, 0)} baris item)`;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="17" class="py-10 text-[#94a3b8] text-sm">Tidak ada produk yang cocok.</td></tr>`; return; }
+      let html = '';
+      filtered.forEach((prod, pDisplayIdx) => {
+        const pIdx = packingState.products.findIndex(x => x.id === prod.id);
+        const calcArr = computeProduct(prod);
+        const rowBgClass = pDisplayIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        const baseNo = pDisplayIdx * 3;
+        prod.rows.forEach((row, rIdx) => {
+          const calc = calcArr[rIdx];
+          const borderBottom = rIdx === 2 ? 'border-b-2 border-[var(--brand-accent)]/50' : 'border-b border-[#dce3ec]';
+          html += `<tr class="${rowBgClass} ${borderBottom} transition-colors">`;
+          html += `<td class="sticky-col-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap">${baseNo + rIdx + 1}</td>`;
+          if (rIdx === 0) {
+            html += `<td rowspan="3" class="sticky-col-produk border-r border-[#dce3ec] px-2.5 py-2 whitespace-nowrap align-middle">
+              <div class="flex flex-col items-center gap-1.5">
+                <div class="font-extrabold text-[#1e293b] text-xs sm:text-[13px] leading-tight">${escapeHtml(prod.nama)} ${prod.selesai ? '<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-[#e6f4ec] text-[#248249] text-[10px] font-bold">Selesai</span>' : ''}</div>
+                <div class="px-2 py-0.5 rounded-md bg-[#e6eef8] border border-[#dce3ec] text-[var(--brand-primary)] font-mono font-bold text-[11px]">${escapeHtml(prod.kode)}</div>
+                <div class="no-print flex flex-wrap items-center justify-center gap-1 mt-0.5">
+                  <button type="button" data-action="copy-prod" data-id="${prod.id}" class="px-2 py-1 rounded-md border border-[#cbd5e1] bg-[var(--bg-subtle)] text-[var(--brand-primary)] text-[10px] font-bold cursor-pointer">Salin</button>
+                  <button type="button" data-action="edit-prod" data-id="${prod.id}" class="px-2 py-1 rounded-md border border-[#cbd5e1] bg-white text-[var(--brand-accent)] text-[10px] font-bold cursor-pointer">Edit</button>
+                  <button type="button" data-action="del-prod" data-id="${prod.id}" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 text-rose-600 text-[10px] font-bold cursor-pointer">Hapus</button>
+                </div>
+              </div>
+            </td>`;
+          }
+          if (rIdx === 0) {
+            html += `<td class="sticky-col-item border-r border-[#dce3ec] px-2.5 py-2 font-extrabold text-[#1e293b] whitespace-nowrap">BOX</td>`;
+          } else {
+            const opts = (rIdx === 1 ? ROW2_ITEMS : ROW3_ITEMS).map(opt => `<option value="${opt}" ${row.item === opt ? 'selected' : ''}>${opt}</option>`).join('');
+            html += `<td class="sticky-col-item border-r border-[#dce3ec] px-2.5 py-1.5 whitespace-nowrap"><select data-pidx="${pIdx}" data-ridx="${rIdx}" data-field="item" class="auto-fit-select px-1.5 py-1 rounded-lg border border-[#cbd5e1] bg-[var(--bg-subtle)] text-[var(--brand-primary)] font-bold text-xs outline-none cursor-pointer">${opts}</select></td>`;
+          }
+          html += `<td class="sticky-col-inv border-r border-[#dce3ec] px-2.5 py-1.5 whitespace-nowrap"><input type="text" data-pidx="${pIdx}" data-ridx="${rIdx}" data-field="noInv" value="${escapeHtml(row.noInv)}" placeholder="-" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent font-mono text-xs outline-none" /></td>`;
+          html += `<td class="border-r border-[var(--brand-accent)]/30 px-2.5 py-2 whitespace-nowrap">${formatStockWithBadge(calc.awal1Main, calc.awal1Bracket, !parseBracketValue(row.awal1).hasValue)}</td>`;
+          ['s1', 's2', 's3'].forEach(sk => {
+            const sd = row[sk] || {};
+            const mVal = formatNumInputDisplay(sd.m, 4);
+            const rVal = formatNumInputDisplay(sd.r, 4);
+            html += `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-pidx="${pIdx}" data-ridx="${rIdx}" data-shift="${sk}" data-field="m" value="${escapeHtml(mVal)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs outline-none" /></td>`;
+            if (rIdx === 0) {
+              const pVal = formatNumInputDisplay(sd.p, 4);
+              html += `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-pidx="${pIdx}" data-ridx="${rIdx}" data-shift="${sk}" data-field="p" value="${escapeHtml(pVal)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs font-bold text-[var(--brand-primary)] outline-none" /></td>`;
+            } else {
+              html += `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><div class="flex items-center justify-center gap-1.5"><select data-pidx="${pIdx}" data-ridx="${rIdx}" data-shift="${sk}" data-field="mult" class="auto-fit-select px-1.5 py-0.5 rounded-md border border-[#cbd5e1] bg-[#e6eef8] text-[var(--brand-primary)] font-bold text-[11px] outline-none cursor-pointer">${buildMultiplierOptions(row.mult?.[sk] ?? 0)}</select><span data-calc="pakai-${sk}" data-pidx="${pIdx}" data-ridx="${rIdx}" class="min-w-[28px] text-right font-bold text-xs">${formatThousands(calc.pakai[sk], 2)}</span></div></td>`;
+            }
+            html += `<td class="border-r border-[var(--brand-accent)]/30 px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-pidx="${pIdx}" data-ridx="${rIdx}" data-shift="${sk}" data-field="r" value="${escapeHtml(rVal)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs text-rose-600 outline-none" /></td>`;
+            if (sk === 's1') html += `<td data-calc="awal2" data-pidx="${pIdx}" data-ridx="${rIdx}" class="border-r border-[var(--brand-accent)]/30 px-2.5 py-2 whitespace-nowrap">${formatStockWithBadge(calc.awal2, calc.keepBracket, !calc.hasAny)}</td>`;
+            else if (sk === 's2') html += `<td data-calc="awal3" data-pidx="${pIdx}" data-ridx="${rIdx}" class="border-r border-[var(--brand-accent)]/30 px-2.5 py-2 whitespace-nowrap">${formatStockWithBadge(calc.awal3, calc.keepBracket, !calc.hasAny)}</td>`;
+            else html += `<td data-calc="akhir3" data-pidx="${pIdx}" data-ridx="${rIdx}" class="px-2.5 py-2 bg-[#e6eef8]/55 whitespace-nowrap">${formatStockWithBadge(calc.akhir3, calc.keepBracket, !calc.hasAny)}</td>`;
+          });
+          html += `</tr>`;
+        });
+      });
+      tbody.innerHTML = html;
+    }
+    function updatePackingCalculatedDOM(pIdx) {
+      const prod = packingState.products[pIdx]; if (!prod) return;
+      const calcArr = computeProduct(prod), tbody = document.getElementById('stockTableBody');
+      calcArr.forEach((calc, rIdx) => {
+        ['s1', 's2', 's3'].forEach(sk => { const el = tbody.querySelector(`[data-calc="pakai-${sk}"][data-pidx="${pIdx}"][data-ridx="${rIdx}"]`); if (el) el.textContent = formatThousands(calc.pakai[sk], 2); });
+        const a2 = tbody.querySelector(`[data-calc="awal2"][data-pidx="${pIdx}"][data-ridx="${rIdx}"]`);
+        const a3 = tbody.querySelector(`[data-calc="awal3"][data-pidx="${pIdx}"][data-ridx="${rIdx}"]`);
+        const ak = tbody.querySelector(`[data-calc="akhir3"][data-pidx="${pIdx}"][data-ridx="${rIdx}"]`);
+        if (a2) a2.innerHTML = formatStockWithBadge(calc.awal2, calc.keepBracket, !calc.hasAny);
+        if (a3) a3.innerHTML = formatStockWithBadge(calc.awal3, calc.keepBracket, !calc.hasAny);
+        if (ak) ak.innerHTML = formatStockWithBadge(calc.akhir3, calc.keepBracket, !calc.hasAny);
+      });
+    }
+    function renderRollTable() {
+      const tbody = document.getElementById('rollTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const filtered = rollState.rows.filter(r => !query || (r.inventory || '').toLowerCase().includes(query) || (r.item || '').toLowerCase().includes(query) || (r.gramasi || '').toLowerCase().includes(query));
+      document.getElementById('tableSummary').textContent = `Menampilkan ${formatThousands(filtered.length, 0)} dari ${formatThousands(rollState.rows.length, 0)} baris Stock Roll`;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="16" class="py-10 text-[#94a3b8] text-sm">Tidak ada baris Stock Roll.</td></tr>`; return; }
+      const rollFields = ['c1_l6', 'c1_l7', 'c1_m', 'c2_l6', 'c2_l7', 'c2_m', 'c3_l6', 'c3_l7', 'c3_m', 'c4_l6', 'c4_l7'];
+      tbody.innerHTML = filtered.map((row, dIdx) => {
+        const idx = rollState.rows.findIndex(x => x.id === row.id);
+        const bg = dIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        const gVal = formatNumInputDisplay(row.gramasi, 3);
+        return `<tr class="${bg} border-b border-[#dce3ec]">
+          <td class="sticky-roll-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap">${dIdx + 1}</td>
+          <td class="sticky-roll-inv border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-roll-field="inventory" data-rollidx="${idx}" value="${escapeHtml(row.inventory)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent font-mono text-xs outline-none" /></td>
+          <td class="sticky-roll-item border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-roll-field="item" data-rollidx="${idx}" value="${escapeHtml(row.item)}" class="auto-fit-input text-left px-2 py-1 rounded bg-transparent font-semibold text-xs outline-none" /></td>
+          <td class="sticky-roll-gramasi border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-roll-field="gramasi" data-rollidx="${idx}" value="${escapeHtml(gVal)}" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs font-bold text-[var(--brand-primary)] outline-none" /></td>
+          ${rollFields.map(f => {
+            const v = formatNumInputDisplay(row[f], 3);
+            return `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-roll-field="${f}" data-rollidx="${idx}" value="${escapeHtml(v)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs outline-none" /></td>`;
+          }).join('')}
+          <td class="no-print px-2 py-1.5 whitespace-nowrap"><button type="button" data-roll-action="delete" data-id="${row.id}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button></td>
+        </tr>`;
+      }).join('');
+    }
+    function renderStickerTable() {
+      const tbody = document.getElementById('stickerTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const filtered = stickerState.rows.filter(r => !query || (r.inventory || '').toLowerCase().includes(query) || (r.item || '').toLowerCase().includes(query));
+      document.getElementById('tableSummary').textContent = `Menampilkan ${formatThousands(filtered.length, 0)} dari ${formatThousands(stickerState.rows.length, 0)} baris Stock Sticker`;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="17" class="py-10 text-[#94a3b8] text-sm">Tidak ada baris Stock Sticker.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map((row, dIdx) => {
+        const idx = stickerState.rows.findIndex(x => x.id === row.id);
+        const bg = dIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        const c = computeStickerRow(row);
+        const a1Val = formatNumInputDisplay(row.awal1, 4);
+        return `<tr class="${bg} border-b border-[#dce3ec]">
+          <td class="sticky-stk-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap">${dIdx + 1}</td>
+          <td class="sticky-stk-inv border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-stk-field="inventory" data-stkidx="${idx}" value="${escapeHtml(row.inventory)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent font-mono text-xs outline-none" /></td>
+          <td class="sticky-stk-item border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-stk-field="item" data-stkidx="${idx}" value="${escapeHtml(row.item)}" class="auto-fit-input text-left px-2 py-1 rounded bg-transparent font-semibold text-xs outline-none" /></td>
+          <td class="border-r border-[var(--brand-accent)]/35 px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-stk-field="awal1" data-stkidx="${idx}" value="${escapeHtml(a1Val)}" placeholder="0" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs font-bold outline-none" /></td>
+          ${['s1', 's2', 's3'].map(sk => {
+            const sd = row[sk] || {};
+            const cells = ['m', 'p', 'r'].map(f => {
+              const v = formatNumInputDisplay(sd[f], 4);
+              return `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-stk-shift="${sk}" data-stk-field="${f}" data-stkidx="${idx}" value="${escapeHtml(v)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs ${f === 'r' ? 'text-rose-600' : ''} outline-none" /></td>`;
+            }).join('');
+            const bal = sk === 's1' ? `<td data-stk-calc="awal2" data-stkidx="${idx}" class="border-r border-[var(--brand-accent)]/35 px-2.5 py-2 whitespace-nowrap">${formatCalcDecimal(c.awal2, !c.hasAny, 2)}</td>`
+              : sk === 's2' ? `<td data-stk-calc="awal3" data-stkidx="${idx}" class="border-r border-[var(--brand-accent)]/35 px-2.5 py-2 whitespace-nowrap">${formatCalcDecimal(c.awal3, !c.hasAny, 2)}</td>`
+              : `<td data-stk-calc="akhir3" data-stkidx="${idx}" class="border-r border-[#dce3ec] px-2.5 py-2 bg-[#e6eef8]/55 whitespace-nowrap">${formatCalcDecimal(c.akhir3, !c.hasAny, 2)}</td>`;
+            return cells + bal;
+          }).join('')}
+          <td class="no-print px-2 py-1.5 whitespace-nowrap"><button type="button" data-stk-action="delete" data-id="${row.id}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button></td>
+        </tr>`;
+      }).join('');
+    }
+    function renderRumusRollTable() {
+      const tbody = document.getElementById('rumusRollTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const filtered = rumusRollState.rows.filter(r => !query || (r.inventory || '').toLowerCase().includes(query) || (r.item || '').toLowerCase().includes(query));
+      document.getElementById('tableSummary').textContent = `Menampilkan ${formatThousands(filtered.length, 0)} dari ${formatThousands(rumusRollState.rows.length, 0)} baris Rumus Roll`;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-[#94a3b8] text-sm">Tidak ada baris Rumus Roll.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map((row, dIdx) => {
+        const idx = rumusRollState.rows.findIndex(x => x.id === row.id);
+        const bg = dIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        const c = computeRumusRollRow(row);
+        const pVal = formatNumInputDisplay(row.panjang, 3);
+        const eVal = formatNumInputDisplay(row.eyeMark, 3);
+        const gVal = formatNumInputDisplay(row.gramasi, 3);
+        return `<tr class="${bg} border-b border-[#dce3ec]">
+          <td class="sticky-rr-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap">${dIdx + 1}</td>
+          <td class="sticky-rr-inv border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-rr-field="inventory" data-rridx="${idx}" value="${escapeHtml(row.inventory)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent font-mono text-xs outline-none" /></td>
+          <td class="sticky-rr-item border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-rr-field="item" data-rridx="${idx}" value="${escapeHtml(row.item)}" class="auto-fit-input text-left px-2 py-1 rounded bg-transparent font-semibold text-xs outline-none" /></td>
+          <td class="border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-rr-field="panjang" data-rridx="${idx}" value="${escapeHtml(pVal)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent text-xs outline-none" /></td>
+          <td class="border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-rr-field="eyeMark" data-rridx="${idx}" value="${escapeHtml(eVal)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent text-xs outline-none" /></td>
+          <td class="border-r border-[var(--brand-accent)]/35 px-2 py-1.5 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-rr-field="gramasi" data-rridx="${idx}" value="${escapeHtml(gVal)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent text-xs font-bold text-[var(--brand-primary)] outline-none" /></td>
+          <td data-rr-calc="jumlahPP" data-rridx="${idx}" class="border-r border-[#dce3ec] px-2.5 py-2 whitespace-nowrap">${formatCalcDecimal(c.jumlahPP, !c.hasInput || !c.validEye, 2)}</td>
+          <td data-rr-calc="produkKg" data-rridx="${idx}" class="border-r border-[#dce3ec] px-2.5 py-2 bg-[#e6eef8]/55 whitespace-nowrap">${formatCalcDecimal(c.produkKg, !c.hasInput || !c.validEye, 3)}</td>
+          <td class="no-print px-2 py-1.5 whitespace-nowrap"><button type="button" data-rr-action="delete" data-id="${row.id}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button></td>
+        </tr>`;
+      }).join('');
+    }
+    function getDatabaseItemMap() {
+  const map = new Map();
+  let rows = [];
+  try {
+    const raw = localStorage.getItem(TAB_CONFIG.database.storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed?.rows)) rows = parsed.rows;
+    }
+  } catch (e) {}
+  if (rows.length === 0) rows = (typeof databaseState !== 'undefined' && Array.isArray(databaseState.rows)) ? databaseState.rows : SEED_DATABASE;
+  rows.forEach(r => {
+    const inv = String(r.inventory ?? '').trim();
+    const nama = String(r.namaItem ?? '').trim();
+    if (inv && nama) map.set(inv.toLowerCase(), nama);
+  });
+  return map;
+}
+
+function computeTotalSoData() {
+  const dbMap = getDatabaseItemMap();
+  const map = new Map();
+  OPNAME_AREA_SUBTABS.forEach(subCfg => {
+    getOpnameAreaRowsFromStorage(subCfg).forEach(row => {
+      const invRaw = String(row.inventory ?? '').trim();
+      if (!invRaw) return;
+      const key = invRaw.toLowerCase();
+      const calc = computeOpnameRow(row);
+      const dbNamaItem = dbMap.get(key) || '';
+      if (!map.has(key)) {
+        map.set(key, {
+          inventory: invRaw,
+          produk: String(row.produk ?? '').trim(),
+          item: dbNamaItem || String(row.item ?? '').trim(),
+          stockTotal: 0,
+          hasAny: false
+        });
+      }
+      const entry = map.get(key);
+      if (!entry.produk && row.produk) entry.produk = String(row.produk).trim();
+      if (dbNamaItem) entry.item = dbNamaItem;
+      else if (!entry.item && row.item) entry.item = String(row.item).trim();
+      entry.stockTotal += calc.total;
+      if (calc.hasAny) entry.hasAny = true;
+    });
+  });
+  return Array.from(map.values());
+}
+
+    function renderOpnameTable() {
+      const tbody = document.getElementById('opnameTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const subCfg = getOpnameSubtabConfig();
+      const filtered = opnameState.rows.filter(r => !query || (r.produk || '').toLowerCase().includes(query) || (r.inventory || '').toLowerCase().includes(query) || (r.item || '').toLowerCase().includes(query));
+      document.getElementById('tableSummary').textContent = `Stock Opname (${subCfg.label}): ${formatThousands(filtered.length, 0)} dari ${formatThousands(opnameState.rows.length, 0)} baris`;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="13" class="py-10 text-[#94a3b8] text-sm">Tidak ada baris Stock Opname.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map((row, dIdx) => {
+        const idx = opnameState.rows.findIndex(x => x.id === row.id);
+        const bg = dIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        const c = computeOpnameRow(row);
+        return `<tr class="${bg} border-b border-[#dce3ec]">
+          <td class="sticky-so-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap">${dIdx + 1}</td>
+          <td class="sticky-so-produk border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-op-field="produk" data-opidx="${idx}" value="${escapeHtml(row.produk)}" class="auto-fit-input text-left px-2 py-1 rounded bg-transparent font-semibold text-xs outline-none" /></td>
+          <td class="sticky-so-inv border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-op-field="inventory" data-opidx="${idx}" value="${escapeHtml(row.inventory)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent font-mono text-xs outline-none" /></td>
+          <td class="sticky-so-item border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" list="opnameItemList" data-op-field="item" data-opidx="${idx}" value="${escapeHtml(row.item)}" class="auto-fit-input text-center px-1.5 py-1 rounded bg-transparent font-bold text-xs text-[var(--brand-primary)] outline-none" /></td>
+          ${['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'].map(ck => {
+            const v = formatNumInputDisplay(row[ck], 3);
+            return `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-op-field="${ck}" data-opidx="${idx}" value="${escapeHtml(v)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 rounded bg-transparent text-xs outline-none" /></td>`;
+          }).join('')}
+          <td data-op-calc="total" data-opidx="${idx}" class="border-r border-[#dce3ec] px-2.5 py-2 bg-[#e6eef8]/55 whitespace-nowrap">${formatCalcDecimal(c.total, !c.hasAny, 2)}</td>
+          <td class="no-print px-2 py-1.5 whitespace-nowrap"><button type="button" data-op-action="delete" data-id="${row.id}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button></td>
+        </tr>`;
+      }).join('');
+    }
+    function renderTotalSoTable() {
+      const tbody = document.getElementById('totalSoTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const filtered = computeTotalSoData().filter(r => !query || (r.produk || '').toLowerCase().includes(query) || (r.inventory || '').toLowerCase().includes(query) || (r.item || '').toLowerCase().includes(query));
+      const grand = filtered.reduce((s, r) => s + r.stockTotal, 0);
+      document.getElementById('tableSummary').textContent = `Total SO: ${formatThousands(filtered.length, 0)} Inventory unik • Jumlah Stock Total: ${formatThousands(grand, 2)}`;
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-[#94a3b8] text-sm">Belum ada data Inventory dari 6 area Stock Opname.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map((row, idx) => {
+        const bg = idx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        return `<tr class="${bg} border-b border-[#dce3ec]">
+          <td class="sticky-so-no border-r border-[#dce3ec] px-2.5 py-2.5 font-semibold text-[#64748b] whitespace-nowrap">${idx + 1}</td>
+          <td class="sticky-so-produk border-r border-[#dce3ec] px-3 py-2.5 text-left font-semibold whitespace-nowrap">${escapeHtml(row.produk || '-')}</td>
+          <td class="sticky-so-inv border-r border-[#dce3ec] px-3 py-2.5 font-mono text-xs whitespace-nowrap">${escapeHtml(row.inventory)}</td>
+          <td class="sticky-so-item border-r border-[#dce3ec] px-3 py-2.5 font-bold text-[var(--brand-primary)] whitespace-nowrap">${escapeHtml(row.item || '-')}</td>
+          <td class="px-3 py-2.5 bg-[#e6eef8]/55 font-extrabold text-[var(--brand-primary)] text-sm whitespace-nowrap">${row.hasAny ? formatThousands(row.stockTotal, 2) : '-'}</td>
+        </tr>`;
+      }).join('');
+    }
+    function updatePlaningFilterUI() {
+      document.querySelectorAll('.pl-filter-btn').forEach(btn => {
+        const f = btn.dataset.plFilter, isActive = f === planingStatusFilter;
+        btn.className = isActive
+          ? (f === 'done' ? 'pl-filter-btn px-3 py-1 rounded-xl text-xs font-bold border bg-[#2e9e5b] text-white border-emerald-700 cursor-pointer' : 'pl-filter-btn px-3 py-1 rounded-xl text-xs font-bold border bg-[var(--brand-accent)] text-white border-[var(--brand-primary)] cursor-pointer')
+          : 'pl-filter-btn px-3 py-1 rounded-xl text-xs font-bold border bg-white text-[var(--brand-primary)] border-[#dce3ec] cursor-pointer';
+      });
+    }
+    function updatePlaningCalcDOM(idx) {
+      const row = planingState.rows[idx]; if (!row) return;
+      const rollMap = getRumusRollMapForPlaning(), tbody = document.getElementById('planingTableBody');
+      const tpp = tbody.querySelector(`[data-pl-calc="tpp"][data-plidx="${idx}"]`);
+      const tvb = tbody.querySelector(`[data-pl-calc="tvb"][data-plidx="${idx}"]`);
+      if (tpp) tpp.innerHTML = formatPlaningCalcHtml(computePlaningCell(row.kg, row.pp, rollMap));
+      if (tvb) tvb.innerHTML = formatPlaningCalcHtml(computePlaningCell(row.kg, row.vb, rollMap));
+    }
+    function renderPlaningTable() {
+      const tbody = document.getElementById('planingTableBody');
+      const doneTbody = document.getElementById('planingDoneTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const rollMap = getRumusRollMapForPlaning(), subCfg = getPlaningSubtabConfig();
+      const matches = r => !query || ['npn', 'noPsdd', 'item', 'domOf', 'pp', 'vb'].some(k => (r[k] || '').toLowerCase().includes(query));
+      const totalActive = planingState.rows.filter(r => !r.selesai).length;
+      const totalDone = planingState.rows.filter(r => !!r.selesai).length;
+      document.getElementById('plCountAll').textContent = formatThousands(planingState.rows.length, 0);
+      document.getElementById('plCountActive').textContent = formatThousands(totalActive, 0);
+      document.getElementById('plCountDone').textContent = formatThousands(totalDone, 0);
+      document.getElementById('planingDoneBadge').textContent = formatThousands(totalDone, 0);
+      updatePlaningFilterUI();
+      document.getElementById('planingActiveSection').classList.toggle('hidden', planingStatusFilter === 'done');
+      document.getElementById('planingDoneSection').classList.toggle('hidden', planingStatusFilter === 'active');
+      const activeFiltered = planingState.rows.filter(r => !r.selesai && matches(r));
+      const doneFiltered = planingState.rows.filter(r => !!r.selesai && matches(r));
+      document.getElementById('tableSummary').textContent = `Planing (${subCfg.name}): ${formatThousands(totalActive, 0)} Aktif • ${formatThousands(totalDone, 0)} Selesai`;
+      const manualCols = ['mBag', 'partisi', 'tPartisi', 'sticker1', 'tSticker1', 'sticker2', 'tSticker2', 'sticker3', 'tSticker3', 'blister', 'srink'];
+      tbody.innerHTML = activeFiltered.length === 0
+        ? `<tr><td colspan="23" class="py-8 text-[#94a3b8] text-sm">Tidak ada produk aktif.</td></tr>`
+        : activeFiltered.map((row, dIdx) => {
+            const idx = planingState.rows.findIndex(x => x.id === row.id);
+            const bg = dIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+            const kgVal = formatNumInputDisplay(row.kg, 3);
+            return `<tr class="${bg} border-b border-[#dce3ec]">
+              <td class="sticky-pl-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap">${dIdx + 1}</td>
+              <td class="sticky-pl-npn border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-pl-field="npn" data-plidx="${idx}" value="${escapeHtml(row.npn)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 bg-transparent font-mono text-xs outline-none" /></td>
+              <td class="sticky-pl-psdd border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-pl-field="noPsdd" data-plidx="${idx}" value="${escapeHtml(row.noPsdd)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 bg-transparent font-mono text-xs outline-none" /></td>
+              <td class="sticky-pl-item border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap"><input type="text" data-pl-field="item" data-plidx="${idx}" value="${escapeHtml(row.item)}" placeholder="Nama item" class="auto-fit-input text-left px-2 py-1 bg-transparent font-semibold text-xs outline-none" /></td>
+              <td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" data-pl-field="domOf" data-plidx="${idx}" value="${escapeHtml(row.domOf)}" placeholder="DOM/OF" class="auto-fit-input text-center px-1 py-1 bg-transparent text-xs font-bold text-[var(--brand-primary)] outline-none" /></td>
+              <td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" data-pl-field="box" data-plidx="${idx}" value="${escapeHtml(row.box)}" placeholder="-" class="auto-fit-input text-center px-1 py-1 bg-transparent text-xs outline-none" /></td>
+              <td class="border-r border-[var(--brand-accent)]/35 px-1.5 py-1 whitespace-nowrap"><input type="text" inputmode="decimal" data-num-input="true" data-pl-field="kg" data-plidx="${idx}" value="${escapeHtml(kgVal)}" placeholder="0" class="auto-fit-input text-center px-1 py-1 bg-transparent text-xs font-bold outline-none" /></td>
+              <td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" list="rumusRollInvList" data-pl-field="pp" data-plidx="${idx}" value="${escapeHtml(row.pp)}" placeholder="Kode Inv" class="auto-fit-input text-center px-1 py-1 bg-transparent font-mono text-xs outline-none" /></td>
+              <td data-pl-calc="tpp" data-plidx="${idx}" class="border-r border-[var(--brand-accent)]/35 px-2.5 py-2 bg-[#e6eef8]/55 whitespace-nowrap">${formatPlaningCalcHtml(computePlaningCell(row.kg, row.pp, rollMap))}</td>
+              <td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" list="rumusRollInvList" data-pl-field="vb" data-plidx="${idx}" value="${escapeHtml(row.vb)}" placeholder="Kode Inv" class="auto-fit-input text-center px-1 py-1 bg-transparent font-mono text-xs outline-none" /></td>
+              <td data-pl-calc="tvb" data-plidx="${idx}" class="border-r border-[var(--brand-accent)]/35 px-2.5 py-2 bg-[#e6eef8]/55 whitespace-nowrap">${formatPlaningCalcHtml(computePlaningCell(row.kg, row.vb, rollMap))}</td>
+              ${manualCols.map(mc => `<td class="border-r border-[#dce3ec] px-1.5 py-1 whitespace-nowrap"><input type="text" data-pl-field="${mc}" data-plidx="${idx}" value="${escapeHtml(row[mc])}" placeholder="-" class="auto-fit-input text-center px-1 py-1 bg-transparent text-xs outline-none" /></td>`).join('')}
+              <td class="no-print px-2 py-1.5 whitespace-nowrap">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button type="button" data-pl-action="toggle-done" data-id="${row.id}" class="px-2.5 py-1 rounded-lg border border-[#8ed0a8] bg-[#e6f4ec] text-[#248249] text-[11px] font-bold cursor-pointer">✓ Selesai</button>
+                  <button type="button" data-pl-action="delete" data-id="${row.id}" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('');
+      doneTbody.innerHTML = doneFiltered.length === 0
+        ? `<tr><td colspan="13" class="py-7 text-[#248249]/70 text-xs sm:text-sm font-medium">Belum ada produk yang selesai.</td></tr>`
+        : doneFiltered.map((row, dIdx) => {
+            const tpp = computePlaningCell(row.kg, row.pp, rollMap), tvb = computePlaningCell(row.kg, row.vb, rollMap);
+            return `<tr class="bg-[#e6f4ec] border-b border-emerald-100">
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-semibold text-[#1d6b3c] whitespace-nowrap">${dIdx + 1}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-mono text-xs whitespace-nowrap">${escapeHtml(row.npn || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-mono text-xs whitespace-nowrap">${escapeHtml(row.noPsdd || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 text-left font-bold whitespace-nowrap">${escapeHtml(row.item || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-bold text-[var(--brand-primary)] whitespace-nowrap">${escapeHtml(row.domOf || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 whitespace-nowrap">${escapeHtml(row.box || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-bold whitespace-nowrap">${row.kg ? formatThousands(row.kg, 3) : '-'}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-mono text-xs whitespace-nowrap">${escapeHtml(row.pp || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-bold text-[var(--brand-primary)] whitespace-nowrap">${tpp.valid ? tpp.text : '-'}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-mono text-xs whitespace-nowrap">${escapeHtml(row.vb || '-')}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 font-bold text-[var(--brand-primary)] whitespace-nowrap">${tvb.valid ? tvb.text : '-'}</td>
+              <td class="border-r border-emerald-100 px-2.5 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-white border border-[#8ed0a8] text-[#1d6b3c] text-[11px] font-bold">✓ Selesai</span></td>
+              <td class="no-print px-2.5 py-2 whitespace-nowrap">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button type="button" data-pl-action="toggle-done" data-id="${row.id}" class="px-2.5 py-1 rounded-lg border border-[#cbd5e1] bg-white text-[var(--brand-primary)] text-[11px] font-bold cursor-pointer">Kembalikan</button>
+                  <button type="button" data-pl-action="delete" data-id="${row.id}" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('');
+    }
+    function renderDatabaseTable() {
+      const tbody = document.getElementById('databaseTableBody');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !query);
+      const filtered = databaseState.rows.filter(r => !query || (r.inventory || '').toLowerCase().includes(query) || (r.namaItem || '').toLowerCase().includes(query));
+      document.getElementById('tableSummary').textContent = `Menampilkan ${formatThousands(filtered.length, 0)} dari ${formatThousands(databaseState.rows.length, 0)} baris Database`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-[#94a3b8] text-sm">Tidak ada baris Database.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map((row, dIdx) => {
+        const idx = databaseState.rows.findIndex(x => x.id === row.id);
+        const bg = dIdx % 2 === 0 ? 'bg-white' : 'bg-zebra';
+        return `<tr class="${bg} border-b border-[#dce3ec]">
+          <td class="sticky-db-no border-r border-[#dce3ec] px-2.5 py-2 font-semibold text-[#64748b] whitespace-nowrap text-left">${dIdx + 1}</td>
+          <td class="sticky-db-inv border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap text-left"><input type="text" data-db-field="inventory" data-dbidx="${idx}" value="${escapeHtml(row.inventory)}" placeholder="Kode Inventory" class="auto-fit-input text-left px-2 py-1 rounded bg-transparent font-mono text-xs outline-none" /></td>
+          <td class="sticky-db-item border-r border-[#dce3ec] px-2 py-1.5 whitespace-nowrap text-left"><input type="text" data-db-field="namaItem" data-dbidx="${idx}" value="${escapeHtml(row.namaItem)}" placeholder="Nama Item" class="auto-fit-input text-left px-2 py-1 rounded bg-transparent font-semibold text-xs outline-none" /></td>
+          <td class="no-print px-2 py-1.5 whitespace-nowrap text-left"><button type="button" data-db-action="delete" data-id="${row.id}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button></td>
+        </tr>`;
+      }).join('');
+    }
+    /* ===== MODAL PRODUK ===== */
+    function openProductModal(prodId) {
+      editingProductId = prodId;
+      document.getElementById('mMult1').innerHTML = buildMultiplierOptions(0);
+      document.getElementById('mMult2').innerHTML = buildMultiplierOptions(0);
+      if (!prodId) {
+        document.getElementById('modalTitle').textContent = 'Tambah Produk';
+        document.getElementById('inputNamaProduk').value = ''; document.getElementById('inputKodeProduk').value = ''; document.getElementById('inputSelesai').checked = false;
+        document.getElementById('mInv0').value = ''; document.getElementById('mAwal0').value = '';
+        document.getElementById('mItem1').value = '-'; document.getElementById('mInv1').value = ''; document.getElementById('mAwal1').value = ''; document.getElementById('mMult1').value = '0';
+        document.getElementById('mItem2').value = '-'; document.getElementById('mInv2').value = ''; document.getElementById('mAwal2').value = ''; document.getElementById('mMult2').value = '0';
+      } else {
+        const prod = packingState.products.find(p => p.id === prodId); if (!prod) return;
+        document.getElementById('modalTitle').textContent = `Edit Produk — ${prod.nama}`;
+        document.getElementById('inputNamaProduk').value = prod.nama || ''; document.getElementById('inputKodeProduk').value = prod.kode || ''; document.getElementById('inputSelesai').checked = !!prod.selesai;
+        document.getElementById('mInv0').value = prod.rows[0].noInv || ''; document.getElementById('mAwal0').value = prod.rows[0].awal1 || '';
+        document.getElementById('mItem1').value = prod.rows[1].item || '-'; document.getElementById('mInv1').value = prod.rows[1].noInv || ''; document.getElementById('mAwal1').value = prod.rows[1].awal1 || ''; document.getElementById('mMult1').value = String(prod.rows[1].mult?.s1 ?? 0);
+        document.getElementById('mItem2').value = prod.rows[2].item || '-'; document.getElementById('mInv2').value = prod.rows[2].noInv || ''; document.getElementById('mAwal2').value = prod.rows[2].awal1 || ''; document.getElementById('mMult2').value = String(prod.rows[2].mult?.s1 ?? 0);
+      }
+      const modal = document.getElementById('productModal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+    function closeProductModal() {
+      const modal = document.getElementById('productModal');
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+      editingProductId = null;
+    }
+    /* ===== EXPORT CSV ===== */
+    function downloadCSV(rows, filename) {
+      const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+    function exportCurrentTabCSV() {
+      const suffix = `_${activeDateIso}.csv`;
+      if (isRollTab()) {
+        const rows = [['STOCK ROLL'], [], ['No', 'Inventory', 'Item', 'Gramasi', 'L6', 'L7', 'Masuk', 'L6', 'L7', 'Masuk', 'L6', 'L7', 'Masuk', 'L6', 'L7']];
+        rollState.rows.forEach((r, i) => rows.push([i + 1, r.inventory, r.item, r.gramasi, r.c1_l6, r.c1_l7, r.c1_m, r.c2_l6, r.c2_l7, r.c2_m, r.c3_l6, r.c3_l7, r.c3_m, r.c4_l6, r.c4_l7]));
+        downloadCSV(rows, 'Stock_Roll' + suffix);
+      } else if (isStickerTab()) {
+        const rows = [['STOCK STICKER'], [], ['No', 'Inventory', 'Item', 'Awal 1', 'M1', 'P1', 'R1', 'Awal 2', 'M2', 'P2', 'R2', 'Awal 3', 'M3', 'P3', 'R3', 'Akhir 3']];
+        stickerState.rows.forEach((r, i) => { const c = computeStickerRow(r); rows.push([i + 1, r.inventory, r.item, r.awal1 || '-', r.s1?.m || '-', r.s1?.p || '-', r.s1?.r || '-', c.hasAny ? c.awal2 : '-', r.s2?.m || '-', r.s2?.p || '-', r.s2?.r || '-', c.hasAny ? c.awal3 : '-', r.s3?.m || '-', r.s3?.p || '-', r.s3?.r || '-', c.hasAny ? c.akhir3 : '-']); });
+        downloadCSV(rows, 'Stock_Sticker' + suffix);
+      } else if (isRumusRollTab()) {
+        const rows = [['RUMUS ROLL'], [], ['No', 'Inventory', 'Item', 'Panjang (cm)', 'Eye Mark', 'Gramasi (g)', 'Jumlah PP (pcs)', 'Produk (kg)']];
+        rumusRollState.rows.forEach((r, i) => { const c = computeRumusRollRow(r); rows.push([i + 1, r.inventory, r.item, r.panjang || '-', r.eyeMark || '-', r.gramasi || '-', (c.hasInput && c.validEye) ? Math.round(c.jumlahPP * 100) / 100 : '-', (c.hasInput && c.validEye) ? Math.round(c.produkKg * 1000) / 1000 : '-']); });
+        downloadCSV(rows, 'Rumus_Roll.csv');
+      } else if (isTotalSoSubtab()) {
+        const rows = [['TOTAL SO'], [], ['No', 'Produk', 'Inventory', 'Item', 'Stock Total']];
+        computeTotalSoData().forEach((r, i) => rows.push([i + 1, r.produk || '-', r.inventory, r.item || '-', r.hasAny ? Math.round(r.stockTotal * 100) / 100 : '-']));
+        downloadCSV(rows, 'Stock_Opname_Total_SO.csv');
+      } else if (isOpnameTab()) {
+        const subCfg = getOpnameSubtabConfig();
+        const rows = [[`STOCK OPNAME — ${subCfg.label}`], [], ['No', 'Produk', 'Inventory', 'Item', '1', '2', '3', '4', '5', '6', '7', 'Total']];
+        opnameState.rows.forEach((r, i) => { const c = computeOpnameRow(r); rows.push([i + 1, r.produk, r.inventory, r.item, r.c1 || '-', r.c2 || '-', r.c3 || '-', r.c4 || '-', r.c5 || '-', r.c6 || '-', r.c7 || '-', c.hasAny ? Math.round(c.total * 100) / 100 : '-']); });
+        downloadCSV(rows, `Stock_Opname_${subCfg.id}.csv`);
+      } else if (isPlaningTab()) {
+        const subCfg = getPlaningSubtabConfig(), rollMap = getRumusRollMapForPlaning();
+        const rows = [[`PLANING — ${subCfg.name}`], [], ['No', 'NPN', 'No.PSDD', 'ITEM', 'DOM/OF', 'Box', 'Kg', 'PP', 'T.PP', 'VB', 'T.VB', 'Status']];
+        planingState.rows.forEach((r, i) => {
+          const tpp = computePlaningCell(r.kg, r.pp, rollMap), tvb = computePlaningCell(r.kg, r.vb, rollMap);
+          rows.push([i + 1, r.npn, r.noPsdd, r.item, r.domOf, r.box, r.kg, r.pp, tpp.valid ? tpp.text : '-', r.vb, tvb.valid ? tvb.text : '-', r.selesai ? 'Selesai' : 'Aktif']);
+        });
+        downloadCSV(rows, `Planing_${subCfg.name.replace(/\s+/g, '_')}.csv`);
+      } else if (isDatabaseTab()) {
+        const rows = [['DATABASE'], [], ['No', 'Inventory', 'Nama Item']];
+        databaseState.rows.forEach((r, i) => rows.push([i + 1, r.inventory, r.namaItem]));
+        downloadCSV(rows, 'Database.csv');
+      } else {
+        const tabName = getTabDisplayName(activeTab);
+        const rows = [[tabName.toUpperCase()], [], ['NO', 'Produk', 'Kode', 'Item', 'NO INVENTORY', 'AWAL 1', 'M1', 'P1', 'R1', 'AWAL 2', 'M2', 'P2', 'R2', 'AWAL 3', 'M3', 'P3', 'R3', 'AKHIR 3']];
+        let no = 1;
+        packingState.products.forEach(p => {
+          const calcArr = computeProduct(p);
+          p.rows.forEach((r, rIdx) => {
+            const c = calcArr[rIdx];
+            rows.push([no++, p.nama, p.kode, r.item, r.noInv || '-', r.awal1 || '-', r.s1?.m || '-', Math.round(c.pakai.s1 * 100) / 100, r.s1?.r || '-', c.hasAny ? c.awal2 : '-', r.s2?.m || '-', Math.round(c.pakai.s2 * 100) / 100, r.s2?.r || '-', c.hasAny ? c.awal3 : '-', r.s3?.m || '-', Math.round(c.pakai.s3 * 100) / 100, r.s3?.r || '-', c.hasAny ? c.akhir3 : '-']);
+          });
+        });
+        downloadCSV(rows, `${tabName.replace(/\s+/g, '_')}` + suffix);
+      }
+      showToast('File CSV berhasil diunduh!');
+    }
+    function copyToNextDay() {
+      const nextIso = addDaysIso(activeDateIso, 1);
+      if (isStickerTab()) {
+        openConfirm('Salin ke Hari Berikutnya', `Salin Akhir Shift 3 tanggal ${activeDateIso} ke ${nextIso}?`, () => {
+          const nextRows = JSON.parse(JSON.stringify(stickerState.rows));
+          nextRows.forEach(r => { const c = computeStickerRow(r); r.awal1 = c.hasAny ? String(Math.round(c.akhir3 * 100) / 100) : ''; r.s1 = { m: '', p: '', r: '' }; r.s2 = { m: '', p: '', r: '' }; r.s3 = { m: '', p: '', r: '' }; });
+          activeDateIso = nextIso; stickerState = { meta: { ...stickerState.meta, tanggal: formatIndonesianDate(parseIsoDate(nextIso)) }, rows: nextRows };
+          saveState(); renderMeta(); updateHeaderAndTabsUI(); renderActiveTable(); showToast(`Berhasil disalin ke ${nextIso}!`);
+        });
+        return;
+      }
+      openConfirm('Salin ke Hari Berikutnya', `Salin Akhir Shift 3 tanggal ${activeDateIso} ke ${nextIso}?`, () => {
+        const nextProds = JSON.parse(JSON.stringify(packingState.products));
+        nextProds.forEach(p => {
+          const calcArr = computeProduct(p);
+          p.rows.forEach((r, rIdx) => {
+            const c = calcArr[rIdx];
+            r.awal1 = c.hasAny ? (c.keepBracket ? `${formatThousands(c.akhir3, 2)} (${c.keepBracket})` : String(Math.round(c.akhir3 * 100) / 100)) : '';
+            r.s1 = rIdx === 0 ? { m: '', p: '', r: '' } : { m: '', r: '' };
+            r.s2 = rIdx === 0 ? { m: '', p: '', r: '' } : { m: '', r: '' };
+            r.s3 = rIdx === 0 ? { m: '', p: '', r: '' } : { m: '', r: '' };
+          });
+        });
+        activeDateIso = nextIso; packingState = { meta: { ...packingState.meta, tanggal: formatIndonesianDate(parseIsoDate(nextIso)) }, products: nextProds };
+        saveState(); renderMeta(); updateHeaderAndTabsUI(); renderActiveTable(); showToast(`Berhasil disalin ke ${nextIso}!`);
+      });
+    }
+    /* ===== USERS (LOCAL STORAGE) ===== */
+    function loadUsers() {
+      try {
+        const raw = localStorage.getItem(USERS_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (Array.isArray(p)) {
+            usersList = p;
+            if (!usersList.some(u => u.role === 'superadmin')) {
+              usersList.unshift({ username: 'superadmin', password: 'superadmin123', role: 'superadmin' });
+            }
+            return;
+          }
+        }
+      } catch (e) {}
+      usersList = JSON.parse(JSON.stringify(DEFAULT_USERS));
+    }
+    function saveUsers() {
+      try { localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList)); } catch (e) {}
+    }
+    function getValidSessionUser() {
+      try {
+        const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.username || !parsed.role) return null;
+        const found = usersList.find(u => u.username.toLowerCase() === String(parsed.username).toLowerCase() && u.role === parsed.role);
+        return found ? { username: found.username, role: found.role } : null;
+      } catch (e) { return null; }
+    }
+    function applyAuthUI() {
+      const overlay = document.getElementById('loginOverlay');
+      const badge = document.getElementById('currentUserBadge');
+      const banner = document.getElementById('readOnlyBanner');
+      if (!currentUser) {
+        document.body.classList.add('auth-locked');
+        document.body.classList.remove('role-superadmin', 'role-admin', 'role-user');
+        if (banner) banner.classList.add('hidden');
+        if (overlay) { overlay.classList.remove('hidden'); overlay.classList.add('auth-visible'); }
+        return;
+      }
+      document.body.classList.remove('auth-locked');
+      if (overlay) { overlay.classList.remove('auth-visible'); overlay.classList.add('hidden'); }
+      const roleLabel = currentUser.role === 'superadmin' ? 'Super Admin' : (currentUser.role === 'admin' ? 'Edit' : 'Read');
+      if (badge) badge.textContent = `${currentUser.username} (${roleLabel})`;
+      document.body.classList.remove('role-superadmin', 'role-admin', 'role-user');
+      if (currentUser.role === 'superadmin') {
+        document.body.classList.add('role-superadmin');
+        if (banner) banner.classList.add('hidden');
+      } else if (currentUser.role === 'admin') {
+        document.body.classList.add('role-admin');
+        if (banner) banner.classList.add('hidden');
+      } else {
+        document.body.classList.add('role-user');
+        if (banner) banner.classList.remove('hidden');
+      }
+      applyTabPermissionUI();
+    }
+    function applyTabPermissionUI() {
+      const banner = document.getElementById('readOnlyBanner');
+      if (!currentUser) {
+        document.body.classList.remove('tab-readonly');
+        return;
+      }
+      if (isSuperAdmin()) {
+        document.body.classList.remove('tab-readonly');
+        if (banner) banner.classList.add('hidden');
+        return;
+      }
+      const editable = canEditTab(activeTab);
+      const tabName = getTabDisplayName(activeTab);
+      if (editable) {
+        document.body.classList.remove('tab-readonly');
+        if (banner) banner.classList.add('hidden');
+      } else {
+        document.body.classList.add('tab-readonly');
+        if (banner) {
+          banner.classList.remove('hidden');
+          const span = banner.querySelector('span');
+          if (span) span.textContent = `Mode Baca Saja di halaman "${tabName}" — Anda hanya dapat melihat, mencari, cetak, dan export CSV di halaman ini.`;
+        }
+      }
+    }
+    function renderUsersTable() {
+      const tbody = document.getElementById('usersTableBody'); if (!tbody) return;
+      const viewerIsSuper = isSuperAdmin();
+      const visibleUsers = viewerIsSuper ? usersList : usersList.filter(x => x.role !== 'superadmin');
+      const superCount = usersList.filter(x => x.role === 'superadmin').length;
+      if (visibleUsers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-[#94a3b8] text-xs">Belum ada akun yang dapat ditampilkan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = visibleUsers.map((u, idx) => {
+        const isSelf = currentUser && currentUser.username.toLowerCase() === u.username.toLowerCase();
+        const isSuper = u.role === 'superadmin';
+        const isLastSuper = isSuper && superCount <= 1;
+        const roleControl = (isSelf || isLastSuper || !viewerIsSuper)
+          ? `<span class="px-2.5 py-0.5 rounded-full ${isSuper ? 'bg-amber-100 border border-amber-300 text-amber-900' : 'bg-[#e6eef8] border border-[#cbd5e1] text-[var(--brand-primary)]'} text-[10px] font-extrabold">${isSuper ? 'Super Admin' : (u.role === 'admin' ? 'Edit' : 'Read')}</span>`
+          : `<select data-change-role="${escapeHtml(u.username)}" class="px-2 py-1 rounded-lg border border-[#cbd5e1] bg-white text-[11px] font-bold text-[var(--brand-primary)] outline-none cursor-pointer">
+              <option value="user" ${u.role === 'user' ? 'selected' : ''}>Read (Lihat Saja)</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Edit (Akses Edit)</option>
+              <option value="superadmin" ${u.role === 'superadmin' ? 'selected' : ''}>Super Admin</option>
+            </select>`;
+        let permCell = '<span class="text-[10px] font-bold text-amber-800">Semua Edit</span>';
+        if (!isSuper) {
+          const editCount = PAGE_PERM_TABS.filter(t => getUserPagePerm(u, t.id) === 'edit').length;
+          permCell = `<button type="button" data-edit-perms="${escapeHtml(u.username)}" class="px-2.5 py-1 rounded-lg border border-[var(--brand-accent)]/40 bg-[#e6eef8] hover:bg-blue-100 text-[var(--brand-primary)] text-[11px] font-bold cursor-pointer whitespace-nowrap">Atur (${editCount}/${PAGE_PERM_TABS.length} Edit)</button>`;
+        }
+        const canEditPwd = viewerIsSuper || (!isSuper && !isSelf);
+        const pwdCell = canEditPwd
+          ? `<div class="inline-flex items-center gap-1.5 justify-center">
+              <span class="font-mono text-[#64748b]">${escapeHtml(u.password)}</span>
+              <button type="button" data-edit-pwd="${escapeHtml(u.username)}" class="px-2 py-0.5 rounded-md border border-[#cbd5e1] bg-[#f4f7fa] hover:bg-[#e6eef8] text-[var(--brand-primary)] text-[10px] font-bold cursor-pointer">Ubah</button>
+            </div>`
+          : `<span class="font-mono text-[#94a3b8]">••••</span>`;
+        const canDelete = !isSelf && !isLastSuper && (viewerIsSuper || !isSuper);
+        const actionCell = canDelete
+          ? `<button type="button" data-del-user="${escapeHtml(u.username)}" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">Hapus</button>`
+          : `<span class="text-[10px] text-[#94a3b8]">${isSelf ? 'Dipakai' : 'Terlindungi'}</span>`;
+        return `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-zebra'}">
+          <td class="px-3 py-2 border-r border-[#dce3ec] font-semibold text-[#64748b] whitespace-nowrap">${idx + 1}</td>
+          <td class="px-3 py-2 border-r border-[#dce3ec] text-left font-bold whitespace-nowrap">${escapeHtml(u.username)} ${isSelf ? '<span class="text-[10px] text-[#2e9e5b]">(Aktif)</span>' : ''}</td>
+          <td class="px-3 py-2 border-r border-[#dce3ec] whitespace-nowrap">${pwdCell}</td>
+          <td class="px-3 py-2 border-r border-[#dce3ec] whitespace-nowrap">${roleControl}</td>
+          <td class="px-3 py-2 border-r border-[#dce3ec] whitespace-nowrap">${permCell}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${actionCell}</td>
+        </tr>`;
+      }).join('');
+    }
+    /* ===== INIT & EVENTS ===== */
+    document.addEventListener('DOMContentLoaded', async () => {
+  if (window.GasSync && window.GasSync.pullAllFromSheet) {
+    await window.GasSync.pullAllFromSheet();
+  }
+  // ...lanjutkan sisa kode asli Anda (hapus blok window.SupabasePatch jika masih ada)
+
+      loadUsers(); 
+      currentUser = getValidSessionUser();
+      applyAuthUI();
+      loadPreferences();
+            if (currentUser) {
+        loadTabState(activeTab);
+      }
+    
+      renderMeta();
+      updateHeaderAndTabsUI();
+      applyFreezeUI();
+      renderActiveTable();
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('loginUsername').value.trim();
+        const p = document.getElementById('loginPassword').value.trim();
+        const errEl = document.getElementById('loginError');
+        const found = usersList.find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
+        if (!found) {
+          errEl.textContent = 'Username atau password salah.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        currentUser = { username: found.username, role: found.role };
+        try { window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(currentUser)); } catch (err) {}
+        const loadingEl = document.getElementById('loadingOverlay');
+        const welcomeEl = document.getElementById('loadingWelcomeText');
+        const barEl = document.getElementById('loadingProgressBar');
+        if (welcomeEl) welcomeEl.textContent = `Welcome, ${found.username}`;
+        if (barEl) { barEl.classList.remove('loading-bar-run'); void barEl.offsetWidth; barEl.classList.add('loading-bar-run'); }
+        if (loadingEl) { loadingEl.classList.remove('hidden'); loadingEl.style.display = 'flex'; loadingEl.style.opacity = '1'; }
+        loadTabState(activeTab);
+
+        setTimeout(() => {
+          applyAuthUI(); renderMeta(); updateHeaderAndTabsUI(); applyFreezeUI(); renderActiveTable();
+          if (loadingEl) {
+            loadingEl.style.opacity = '0';
+            setTimeout(() => { loadingEl.classList.add('hidden'); loadingEl.style.display = 'none'; loadingEl.style.opacity = '1'; showToast(`Selamat datang, ${found.username}!`); }, 350);
+          }
+        }, 2000);
+      });
+      document.getElementById('btnLogout').addEventListener('click', () => {
+        const username = currentUser ? currentUser.username : 'Pengguna';
+        closeMobileSidebar();
+        const usersModal = document.getElementById('usersModal');
+        if (usersModal) { usersModal.classList.add('hidden'); usersModal.style.display = 'none'; }
+        const logoutEl = document.getElementById('logoutOverlay');
+        const farewellEl = document.getElementById('logoutFarewellText');
+        const subEl = document.getElementById('logoutSubText');
+        const barEl = document.getElementById('logoutProgressBar');
+        if (farewellEl) farewellEl.textContent = `Thank you ${username}`;
+        if (subEl) subEl.textContent = "If u need me, i'm always here for you";
+        if (barEl) { barEl.classList.remove('logout-bar-run'); void barEl.offsetWidth; barEl.classList.add('logout-bar-run'); }
+        if (logoutEl) { logoutEl.classList.remove('hidden'); logoutEl.style.display = 'flex'; logoutEl.style.opacity = '1'; }
+        currentUser = null;
+        try { window.sessionStorage.removeItem(SESSION_STORAGE_KEY); window.localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+        setTimeout(() => {
+          applyAuthUI();
+          if (logoutEl) {
+            logoutEl.style.opacity = '0';
+            setTimeout(() => { logoutEl.classList.add('hidden'); logoutEl.style.display = 'none'; logoutEl.style.opacity = '1'; showToast('Anda telah keluar dari akun', 'info'); }, 350);
+          } else showToast('Anda telah keluar dari akun', 'info');
+        }, 3000);
+      });
+      document.getElementById('btnManageUsers').addEventListener('click', () => {
+        if (!canManageAccounts()) { showToast('Anda tidak memiliki izin mengelola akun', 'error'); return; }
+        closeMobileSidebar();
+        const roleSelect = document.getElementById('newRole');
+        if (roleSelect) {
+          const superOpt = roleSelect.querySelector('option[value="superadmin"]');
+          if (superOpt) {
+            superOpt.disabled = !isSuperAdmin();
+            superOpt.hidden = !isSuperAdmin();
+          }
+          if (!isSuperAdmin() && roleSelect.value === 'superadmin') roleSelect.value = 'user';
+        }
+        renderUsersTable();
+        const modal = document.getElementById('usersModal'); modal.classList.remove('hidden'); modal.style.display = 'flex';
+      });
+      document.getElementById('btnCloseUsersModal').addEventListener('click', () => {
+        const modal = document.getElementById('usersModal'); modal.classList.add('hidden'); modal.style.display = 'none';
+      });
+      document.getElementById('addUserForm').addEventListener('submit', (e) => {
+        e.preventDefault(); if (!canManageAccounts()) { showToast('Anda tidak memiliki izin membuat akun', 'error'); return; }
+        const u = document.getElementById('newUsername').value.trim(), p = document.getElementById('newPassword').value.trim(), rawRole = document.getElementById('newRole').value;
+        if (rawRole === 'superadmin' && !isSuperAdmin()) { showToast('Hanya Super Admin yang dapat membuat akun Super Admin', 'error'); return; }
+        const r = (rawRole === 'superadmin' && isSuperAdmin()) ? 'superadmin' : (rawRole === 'admin' ? 'admin' : 'user');
+        if (!u || p.length < 4) { showToast('Username wajib diisi & password min. 4 karakter', 'error'); return; }
+        if (usersList.some(x => x.username.toLowerCase() === u.toLowerCase())) { showToast('Username sudah terdaftar', 'error'); return; }
+        usersList.push({ username: u, password: p, role: r }); saveUsers();
+        document.getElementById('newUsername').value = ''; document.getElementById('newPassword').value = '';
+        renderUsersTable(); showToast(`Akun "${u}" berhasil dibuat & disimpan permanen`);
+      });
+      document.getElementById('usersTableBody').addEventListener('change', (e) => {
+        const sel = e.target.closest('[data-change-role]'); if (!sel || !isSuperAdmin()) return;
+        const target = sel.dataset.changeRole;
+        const rawVal = sel.value;
+        const newRole = (rawVal === 'superadmin' || rawVal === 'admin') ? rawVal : 'user';
+        const targetObj = usersList.find(u => u.username.toLowerCase() === target.toLowerCase());
+        if (!targetObj) return;
+        if (targetObj.role === 'superadmin' && newRole !== 'superadmin') {
+          const superCount = usersList.filter(x => x.role === 'superadmin').length;
+          if (superCount <= 1) { showToast('Minimal harus ada 1 akun Super Admin', 'error'); renderUsersTable(); return; }
+        }
+        targetObj.role = newRole;
+        delete targetObj.pagePerms;
+        saveUsers();
+        renderUsersTable();
+        const label = newRole === 'superadmin' ? 'Super Admin' : (newRole === 'admin' ? 'Edit (Akses Edit)' : 'Read (Lihat Saja)');
+        showToast(`Hak akses "${target}" diubah menjadi ${label}`);
+      });
+      const closePagePermModal = () => {
+        const m = document.getElementById('pagePermModal');
+        if (m) { m.classList.add('hidden'); m.style.display = 'none'; }
+        editingPermUsername = null;
+      };
+      const openPagePermModal = (username) => {
+        const u = usersList.find(x => x.username.toLowerCase() === username.toLowerCase());
+        if (!u || u.role === 'superadmin' || !canManageAccounts()) return;
+        editingPermUsername = u.username;
+        document.getElementById('pagePermTitle').textContent = `Atur Akses Halaman — ${u.username}`;
+        const listEl = document.getElementById('pagePermList');
+        listEl.innerHTML = PAGE_PERM_TABS.map((t, idx) => {
+          const perm = getUserPagePerm(u, t.id);
+          const displayLabel = t.id === 'salinan3' ? (tab3CustomName || t.label) : t.label;
+          return `<div class="${idx % 2 === 0 ? 'bg-white' : 'bg-zebra'} px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <span class="text-xs font-bold text-[var(--brand-primary)]">${escapeHtml(displayLabel)}</span>
+            <select data-perm-tab="${t.id}" class="px-2.5 py-1 rounded-lg border border-[#cbd5e1] bg-white text-xs font-bold text-[var(--brand-primary)] outline-none cursor-pointer">
+              <option value="read" ${perm === 'read' ? 'selected' : ''}>Baca Saja (Read)</option>
+              <option value="edit" ${perm === 'edit' ? 'selected' : ''}>Edit (Baca &amp; Ubah)</option>
+            </select>
+          </div>`;
+        }).join('');
+        const m = document.getElementById('pagePermModal');
+        m.classList.remove('hidden'); m.style.display = 'flex';
+      };
+      document.getElementById('btnClosePagePermModal').addEventListener('click', closePagePermModal);
+      document.getElementById('btnCancelPagePerm').addEventListener('click', closePagePermModal);
+      document.getElementById('btnPermAllRead').addEventListener('click', () => {
+        document.querySelectorAll('#pagePermList [data-perm-tab]').forEach(s => { s.value = 'read'; });
+      });
+      document.getElementById('btnPermAllEdit').addEventListener('click', () => {
+        document.querySelectorAll('#pagePermList [data-perm-tab]').forEach(s => { s.value = 'edit'; });
+      });
+      document.getElementById('btnSavePagePerm').addEventListener('click', () => {
+        if (!canManageAccounts() || !editingPermUsername) return;
+        const u = usersList.find(x => x.username.toLowerCase() === editingPermUsername.toLowerCase());
+        if (!u) return;
+        const perms = {};
+        document.querySelectorAll('#pagePermList [data-perm-tab]').forEach(s => {
+          perms[s.dataset.permTab] = s.value === 'edit' ? 'edit' : 'read';
+        });
+        u.pagePerms = perms;
+        saveUsers();
+        renderUsersTable();
+        applyTabPermissionUI();
+        showToast(`Akses per halaman untuk "${u.username}" disimpan`);
+        closePagePermModal();
+      });
+      let editingPwdUsername = null;
+      const closePwdModal = () => {
+        const m = document.getElementById('passwordModal');
+        if (m) { m.classList.add('hidden'); m.style.display = 'none'; }
+        editingPwdUsername = null;
+      };
+      const openPwdModal = (username) => {
+        const u = usersList.find(x => x.username.toLowerCase() === username.toLowerCase());
+        if (!u) return;
+        if (u.role === 'superadmin' && !isSuperAdmin()) { showToast('Tidak dapat mengubah sandi Super Admin', 'error'); return; }
+        editingPwdUsername = u.username;
+        document.getElementById('pwdModalTitle').textContent = `Ubah Sandi — ${u.username}`;
+        document.getElementById('inputNewPwd').value = '';
+        const m = document.getElementById('passwordModal');
+        m.classList.remove('hidden'); m.style.display = 'flex';
+        setTimeout(() => document.getElementById('inputNewPwd').focus(), 50);
+      };
+      document.getElementById('btnClosePwdModal').addEventListener('click', closePwdModal);
+      document.getElementById('btnCancelPwdModal').addEventListener('click', closePwdModal);
+      document.getElementById('passwordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!canManageAccounts() || !editingPwdUsername) return;
+        const newPwd = document.getElementById('inputNewPwd').value.trim();
+        if (newPwd.length < 4) { showToast('Password minimal 4 karakter', 'error'); return; }
+        const u = usersList.find(x => x.username.toLowerCase() === editingPwdUsername.toLowerCase());
+        if (!u) return;
+        u.password = newPwd;
+        saveUsers();
+        renderUsersTable();
+        showToast(`Password untuk "${u.username}" berhasil diubah`);
+        closePwdModal();
+      });
+      document.getElementById('usersTableBody').addEventListener('click', (e) => {
+        const pwdBtn = e.target.closest('[data-edit-pwd]');
+        if (pwdBtn && canManageAccounts()) { openPwdModal(pwdBtn.dataset.editPwd); return; }
+        const permBtn = e.target.closest('[data-edit-perms]');
+        if (permBtn && canManageAccounts()) { openPagePermModal(permBtn.dataset.editPerms); return; }
+        const btn = e.target.closest('[data-del-user]'); if (!btn || !canManageAccounts()) return;
+        const target = btn.dataset.delUser;
+        const targetObj = usersList.find(u => u.username.toLowerCase() === target.toLowerCase());
+        if (targetObj && targetObj.role === 'superadmin') {
+          if (!isSuperAdmin()) { showToast('Anda tidak memiliki izin menghapus akun Super Admin', 'error'); return; }
+          const superCount = usersList.filter(x => x.role === 'superadmin').length;
+          if (superCount <= 1) { showToast('Minimal harus ada 1 akun Super Admin', 'error'); return; }
+        }
+        openConfirm('Hapus Akun', `Hapus akun "${target}" secara permanen?`, () => {
+          usersList = usersList.filter(u => u.username.toLowerCase() !== target.toLowerCase());
+          saveUsers(); renderUsersTable(); showToast(`Akun "${target}" dihapus`, 'info');
+        });
+      });
+      document.getElementById('btnToggleSidebarCollapse').addEventListener('click', () => {
+        const sb = document.getElementById('appSidebar');
+        sb.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(sb.classList.contains('sidebar-collapsed'))); } catch (e) {}
+        setTimeout(updateStickyOffsets, 280);
+      });
+      document.getElementById('btnOpenMobileSidebar').addEventListener('click', () => {
+        document.getElementById('appSidebar').classList.add('mobile-open');
+        document.getElementById('sidebarBackdrop').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseMobileSidebar').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll('.subtab-btn').forEach(btn => btn.addEventListener('click', () => switchOpnameSubtab(btn.dataset.subtab)));
+      document.getElementById('planingSubtabsList').addEventListener('click', (e) => {
+        const switchBtn = e.target.closest('[data-pl-subtab]'); if (switchBtn) { switchPlaningSubtab(switchBtn.dataset.plSubtab); return; }
+        const renameBtn = e.target.closest('[data-pl-rename]');
+        if (renameBtn) {
+          if (!canEditTab()) return;
+          const sub = planingSubtabs.find(s => s.id === renameBtn.dataset.plRename); if (!sub) return;
+          renameTarget = { type: 'planing_subtab', subId: sub.id };
+          document.getElementById('renameModalTitle').textContent = 'Ganti Nama Sub-Halaman';
+          document.getElementById('renameModalLabel').textContent = 'Nama Baru Sub-Halaman Planing';
+          document.getElementById('inputRename').value = sub.name;
+          const rm = document.getElementById('renameModal'); rm.classList.remove('hidden'); rm.style.display = 'flex';
+          return;
+        }
+        const delBtn = e.target.closest('[data-pl-delete]');
+        if (delBtn) {
+          if (!canEditTab()) return;
+          const subId = delBtn.dataset.plDelete;
+          if (planingSubtabs.length <= 1) { showToast('Minimal harus ada 1 sub-halaman Planing', 'error'); return; }
+          const sub = planingSubtabs.find(s => s.id === subId);
+          openConfirm('Hapus Sub-Halaman', `Hapus sub-halaman "${sub ? sub.name : subId}" beserta semua datanya?`, () => {
+            planingSubtabs = planingSubtabs.filter(s => s.id !== subId); savePlaningSubtabs();
+            try { localStorage.removeItem(`${PLANING_DATA_PREFIX}${subId}`); } catch (err) {}
+            if (activePlaningSubtab === subId) activePlaningSubtab = planingSubtabs[0].id;
+            loadPlaningSubtabState(activePlaningSubtab); renderMeta(); updateHeaderAndTabsUI(); renderActiveTable();
+            showToast('Sub-halaman Planing dihapus', 'info');
+          });
+        }
+      });
+      document.getElementById('btnAddPlaningSubtab').addEventListener('click', () => {
+        if (!canEditTab()) return;
+        const newId = 'pl_sub_' + Date.now();
+        let num = planingSubtabs.length + 1;
+        while (planingSubtabs.some(s => s.name.toLowerCase() === `planing ${num}`.toLowerCase())) num++;
+        const newSub = { id: newId, name: `Planing ${num}` };
+        planingSubtabs.push(newSub); savePlaningSubtabs(); switchPlaningSubtab(newId);
+        showToast(`Sub-halaman "${newSub.name}" ditambahkan`);
+      });
+      /* Import Excel Planing */
+      document.getElementById('btnImportPlaningExcel').addEventListener('click', () => {
+        if (!canEditTab()) return;
+        if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error'); return; }
+        document.getElementById('planingExcelInput').click();
+      });
+      document.getElementById('planingExcelInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) { showToast('File Excel kosong.', 'error'); return; }
+            const ws = workbook.Sheets[firstSheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            if (!matrix || matrix.length === 0) { showToast('Tidak ada data di dalam file Excel.', 'error'); return; }
+            let headerRowIdx = -1;
+            const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, '');
+            const reqNorm = PLANING_REQUIRED_HEADERS.map(norm);
+            for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+              const rowNorm = matrix[r].map(norm);
+              const hits = reqNorm.filter(h => rowNorm.includes(h)).length;
+              if (hits >= 3) { headerRowIdx = r; break; }
+            }
+            if (headerRowIdx === -1) headerRowIdx = 0;
+            const headerRow = matrix[headerRowIdx];
+            const colMap = {};
+            headerRow.forEach((cell, cIdx) => {
+              const cn = norm(cell);
+              PLANING_REQUIRED_HEADERS.forEach(req => {
+                if (cn === norm(req)) colMap[req] = cIdx;
+              });
+            });
+            const missingHeaders = PLANING_REQUIRED_HEADERS.filter(req => colMap[req] === undefined);
+            const importedRows = [];
+            for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+              const rowArr = matrix[r];
+              if (!rowArr || rowArr.every(v => String(v ?? '').trim() === '')) continue;
+              const obj = {
+                id: 'pl-imp-' + Date.now() + '-' + r,
+                npn: '', noPsdd: '', item: '', domOf: '', box: '', kg: '',
+                pp: '', vb: '', mBag: '', partisi: '', tPartisi: '',
+                sticker1: '', tSticker1: '', sticker2: '', tSticker2: '',
+                sticker3: '', tSticker3: '', blister: '', srink: '', selesai: false
+              };
+              PLANING_REQUIRED_HEADERS.forEach(req => {
+                const cIdx = colMap[req];
+                if (cIdx !== undefined) obj[PLANING_HEADER_TO_KEY[req]] = String(rowArr[cIdx] ?? '').trim();
+              });
+              importedRows.push(obj);
+            }
+            if (importedRows.length === 0) { showToast('Tidak ada baris data yang ditemukan di bawah header.', 'error'); return; }
+            if (missingHeaders.length > 0) {
+              showToast(`Diimpor ${importedRows.length} baris (kolom tidak ada di file: ${missingHeaders.slice(0, 4).join(', ')}${missingHeaders.length > 4 ? '...' : ''})`, 'info');
+            } else {
+              showToast(`Berhasil import ${importedRows.length} baris ke ${getPlaningSubtabConfig().name}`);
+            }
+            planingState.rows.push(...importedRows);
+            saveState(); renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets();
+          } catch (err) {
+            showToast('Gagal membaca file Excel: format tidak valid.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+      /* Import Excel Database */
+      document.getElementById('btnImportDatabaseExcel').addEventListener('click', () => {
+        if (!canEditTab()) return;
+        if (typeof XLSX === 'undefined') { showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error'); return; }
+        document.getElementById('databaseExcelInput').click();
+      });
+      document.getElementById('databaseExcelInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) { showToast('File Excel kosong.', 'error'); return; }
+            const ws = workbook.Sheets[firstSheetName];
+            const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            if (!matrix || matrix.length === 0) { showToast('Tidak ada data di dalam file Excel.', 'error'); return; }
+            const norm = s => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const invAliases = ['inventory', 'inv', 'noinventory', 'noinv', 'kode', 'kodeinventory', 'kodeitem'];
+            const itemAliases = ['namaitem', 'item', 'nama', 'namabarang', 'deskripsi', 'description', 'produk', 'namaproduk'];
+            let headerRowIdx = -1;
+            let invCol = -1;
+            let itemCol = -1;
+            for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+              const rowNorm = matrix[r].map(norm);
+              const foundInv = rowNorm.findIndex(h => invAliases.includes(h));
+              const foundItem = rowNorm.findIndex(h => itemAliases.includes(h));
+              if (foundInv !== -1 || foundItem !== -1) {
+                headerRowIdx = r;
+                invCol = foundInv !== -1 ? foundInv : 0;
+                itemCol = foundItem !== -1 ? foundItem : (invCol === 0 ? 1 : 0);
+                break;
+              }
+            }
+            if (headerRowIdx === -1) {
+              headerRowIdx = 0;
+              invCol = 0;
+              itemCol = 1;
+            }
+            const importedRows = [];
+            for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+              const rowArr = matrix[r];
+              if (!rowArr) continue;
+              const inv = String(rowArr[invCol] ?? '').trim();
+              const namaItem = String(rowArr[itemCol] ?? '').trim();
+              if (!inv && !namaItem) continue;
+              importedRows.push({
+                id: 'db-imp-' + Date.now() + '-' + r,
+                inventory: inv,
+                namaItem: namaItem
+              });
+            }
+            if (importedRows.length === 0) {
+              showToast('Tidak ada baris data yang ditemukan di file Excel.', 'error');
+              return;
+            }
+            databaseState.rows.push(...importedRows);
+            saveState();
+            renderDatabaseTable();
+            autoSizeAllInputs();
+            updateStickyOffsets();
+            showToast(`Berhasil import ${formatThousands(importedRows.length, 0)} baris ke Database!`);
+          } catch (err) {
+            showToast('Gagal membaca file Excel: format tidak valid.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+      document.querySelectorAll('.pl-filter-btn').forEach(btn => btn.addEventListener('click', () => { planingStatusFilter = btn.dataset.plFilter; renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets(); }));
+      document.getElementById('pageDatePicker').addEventListener('change', (e) => changeActiveDate(e.target.value));
+      document.getElementById('btnPrevDate').addEventListener('click', () => changeActiveDate(addDaysIso(activeDateIso, -1)));
+      document.getElementById('btnNextDate').addEventListener('click', () => changeActiveDate(addDaysIso(activeDateIso, 1)));
+      document.getElementById('btnTodayDate').addEventListener('click', () => changeActiveDate(getTodayISO('Asia/Jakarta')));
+      document.getElementById('btnRenameTab3').addEventListener('click', () => {
+        if (!canEditTab()) return;
+        renameTarget = { type: 'tab3', subId: null };
+        document.getElementById('renameModalTitle').textContent = 'Ganti Nama Tab 3';
+        document.getElementById('renameModalLabel').textContent = 'Nama Baru Tab 3';
+        document.getElementById('inputRename').value = tab3CustomName;
+        const rm = document.getElementById('renameModal'); rm.classList.remove('hidden'); rm.style.display = 'flex';
+      });
+      document.getElementById('btnCloseRename').addEventListener('click', () => { const rm = document.getElementById('renameModal'); rm.classList.add('hidden'); rm.style.display = 'none'; });
+      document.getElementById('btnCancelRename').addEventListener('click', () => { const rm = document.getElementById('renameModal'); rm.classList.add('hidden'); rm.style.display = 'none'; });
+      document.getElementById('btnSaveRename').addEventListener('click', () => {
+        const val = document.getElementById('inputRename').value.trim(); if (!val) return;
+        if (renameTarget.type === 'planing_subtab') {
+          const sub = planingSubtabs.find(s => s.id === renameTarget.subId);
+          if (sub) { sub.name = val; savePlaningSubtabs(); if (activePlaningSubtab === sub.id) { planingState.meta.line = val; saveState(); renderMeta(); } updateHeaderAndTabsUI(); showToast(`Nama diubah menjadi "${val}"`); }
+        } else {
+          tab3CustomName = val; try { localStorage.setItem(TAB3_NAME_STORAGE_KEY, val); } catch (e) {}
+          updateHeaderAndTabsUI(); showToast(`Nama Tab 3 diubah menjadi "${val}"`);
+        }
+        const rm = document.getElementById('renameModal'); rm.classList.add('hidden'); rm.style.display = 'none';
+      });
+      [['metaTanggal', 'tanggal'], ['metaArea', 'area'], ['metaLine', 'line'], ['metaDokNo', 'dokNo']].forEach(([elId, key]) => {
+        document.getElementById(elId).addEventListener('input', (e) => {
+          if (!canEditTab()) return;
+          getCurrentMeta()[key] = e.target.value; saveState();
+          if (key === 'line' && !isRollTab() && !isStickerTab() && !isRumusRollTab() && !isOpnameTab() && !isPlaningTab() && !isDatabaseTab()) updateHeaderAndTabsUI();
+        });
+      });
+      document.getElementById('btnToggleFreeze').addEventListener('click', () => {
+        freezePanes = !freezePanes; try { localStorage.setItem(FREEZE_STORAGE_KEY, String(freezePanes)); } catch (e) {}
+        applyFreezeUI(); updateStickyOffsets();
+      });
+      document.getElementById('searchInput').addEventListener('input', renderActiveTable);
+      document.getElementById('btnClearSearch').addEventListener('click', () => { document.getElementById('searchInput').value = ''; renderActiveTable(); });
+      document.getElementById('btnAddProduct').addEventListener('click', () => {
+        if (!canEditTab()) return;
+        if (isRollTab()) { rollState.rows.push({ id: 'roll-' + Date.now(), inventory: '', item: '', gramasi: '', c1_l6: '', c1_l7: '', c1_m: '', c2_l6: '', c2_l7: '', c2_m: '', c3_l6: '', c3_l7: '', c3_m: '', c4_l6: '', c4_l7: '' }); saveState(); renderRollTable(); autoSizeAllInputs(); updateStickyOffsets(); }
+        else if (isStickerTab()) { stickerState.rows.push({ id: 'stk-' + Date.now(), inventory: '', item: '', awal1: '', s1: { m: '', p: '', r: '' }, s2: { m: '', p: '', r: '' }, s3: { m: '', p: '', r: '' } }); saveState(); renderStickerTable(); autoSizeAllInputs(); updateStickyOffsets(); }
+        else if (isRumusRollTab()) { rumusRollState.rows.push({ id: 'rr-' + Date.now(), inventory: '', item: '', panjang: '', eyeMark: '', gramasi: '' }); saveState(); renderRumusRollTable(); autoSizeAllInputs(); updateStickyOffsets(); }
+        else if (isOpnameTab() && !isTotalSoSubtab()) { opnameState.rows.push({ id: 'op-' + Date.now(), produk: '', inventory: '', item: '', c1: '', c2: '', c3: '', c4: '', c5: '', c6: '', c7: '' }); saveState(); renderOpnameTable(); autoSizeAllInputs(); updateStickyOffsets(); }
+        else if (isPlaningTab()) { planingState.rows.push({ id: 'pl-' + Date.now(), npn: '', noPsdd: '', item: '', domOf: '', box: '', kg: '', pp: '', vb: '', mBag: '', partisi: '', tPartisi: '', sticker1: '', tSticker1: '', sticker2: '', tSticker2: '', sticker3: '', tSticker3: '', blister: '', srink: '', selesai: false }); saveState(); renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets(); }
+        else if (isDatabaseTab()) { databaseState.rows.push({ id: 'db-' + Date.now(), inventory: '', namaItem: '' }); saveState(); renderDatabaseTable(); autoSizeAllInputs(); updateStickyOffsets(); }
+        else openProductModal(null);
+      });
+      document.getElementById('btnNextDay').addEventListener('click', () => { if (!canEditTab()) return; copyToNextDay(); });
+      document.getElementById('btnExportCSV').addEventListener('click', exportCurrentTabCSV);
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      document.getElementById('btnBackupData').addEventListener('click', () => {
+        if (!canEditTab()) return;
+        const backup = { app: 'STOCK_MATERIAL_PACKING', version: 'v2-local', exportedAt: new Date().toISOString(), data: {} };
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('smp8_') && k !== SESSION_STORAGE_KEY) backup.data[k] = localStorage.getItem(k);
+        }
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `Backup_Stock_Material_${DEFAULT_ISO_DATE}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('File cadangan (.json) berhasil diunduh!');
+      });
+      document.getElementById('btnRestoreData').addEventListener('click', () => { if (!canEditTab()) return; document.getElementById('restoreFileInput').click(); });
+      document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target?.result || ''));
+            if (!parsed || typeof parsed.data !== 'object') { showToast('Format file cadangan tidak valid.', 'error'); return; }
+            openConfirm('Muat Data Cadangan', `Pulihkan ${Object.keys(parsed.data).length} item data dari "${file.name}"?`, () => {
+              Object.entries(parsed.data).forEach(([k, v]) => { if (k.startsWith('smp8_') && k !== SESSION_STORAGE_KEY && typeof v === 'string') localStorage.setItem(k, v); });
+              loadUsers(); loadPreferences(); loadTabState(activeTab); renderMeta(); updateHeaderAndTabsUI(); applyFreezeUI(); renderActiveTable();
+              showToast('Data cadangan berhasil dipulihkan!');
+            });
+          } catch (err) { showToast('Gagal membaca file JSON.', 'error'); }
+        };
+        reader.readAsText(file); e.target.value = '';
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', closeProductModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeProductModal);
+      document.getElementById('productForm').addEventListener('submit', (e) => {
+        e.preventDefault(); if (!canEditTab()) return;
+        const nama = document.getElementById('inputNamaProduk').value.trim(), kode = document.getElementById('inputKodeProduk').value.trim(), selesai = document.getElementById('inputSelesai').checked;
+        if (!nama || !kode) return;
+        const inv0 = document.getElementById('mInv0').value.trim(), awal0 = document.getElementById('mAwal0').value.trim();
+        const item1 = document.getElementById('mItem1').value, inv1 = document.getElementById('mInv1').value.trim(), awal1 = document.getElementById('mAwal1').value.trim(), mult1 = Number(document.getElementById('mMult1').value) || 0;
+        const item2 = document.getElementById('mItem2').value, inv2 = document.getElementById('mInv2').value.trim(), awal2 = document.getElementById('mAwal2').value.trim(), mult2 = Number(document.getElementById('mMult2').value) || 0;
+        if (!editingProductId) {
+          packingState.products.push({
+            id: 'prod-' + Date.now(), nama, kode, selesai,
+            rows: [
+              { item: 'BOX', noInv: inv0, awal1: awal0, s1: { m: '', p: '', r: '' }, s2: { m: '', p: '', r: '' }, s3: { m: '', p: '', r: '' } },
+              { item: item1, noInv: inv1, awal1: awal1, mult: { s1: mult1, s2: mult1, s3: mult1 }, s1: { m: '', r: '' }, s2: { m: '', r: '' }, s3: { m: '', r: '' } },
+              { item: item2, noInv: inv2, awal1: awal2, mult: { s1: mult2, s2: mult2, s3: mult2 }, s1: { m: '', r: '' }, s2: { m: '', r: '' }, s3: { m: '', r: '' } }
+            ]
+          });
+          showToast(`Produk "${nama}" ditambahkan`);
+        } else {
+          const prod = packingState.products.find(p => p.id === editingProductId);
+          if (prod) {
+            prod.nama = nama; prod.kode = kode; prod.selesai = selesai;
+            prod.rows[0].noInv = inv0; prod.rows[0].awal1 = awal0;
+            prod.rows[1].item = item1; prod.rows[1].noInv = inv1; prod.rows[1].awal1 = awal1; prod.rows[1].mult = { s1: mult1, s2: mult1, s3: mult1 };
+            prod.rows[2].item = item2; prod.rows[2].noInv = inv2; prod.rows[2].awal1 = awal2; prod.rows[2].mult = { s1: mult2, s2: mult2, s3: mult2 };
+            showToast(`Produk "${nama}" diperbarui`);
+          }
+        }
+        saveState(); closeProductModal(); renderPackingTable(); autoSizeAllInputs(); updateStickyOffsets();
+      });
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => { const cb = confirmCallback; closeConfirm(); if (typeof cb === 'function') cb(); });
+      document.getElementById('stockTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return; const el = e.target, pIdx = Number(el.dataset.pidx), rIdx = Number(el.dataset.ridx), field = el.dataset.field, shift = el.dataset.shift;
+        if (isNaN(pIdx) || isNaN(rIdx) || !field) return;
+        const prod = packingState.products[pIdx]; if (!prod) return;
+        if (field === 'noInv') prod.rows[rIdx].noInv = el.value;
+        else if (shift && (field === 'm' || field === 'p' || field === 'r')) { if (!prod.rows[rIdx][shift]) prod.rows[rIdx][shift] = {}; prod.rows[rIdx][shift][field] = el.value; updatePackingCalculatedDOM(pIdx); }
+        saveState();
+      });
+      document.getElementById('stockTableBody').addEventListener('change', (e) => {
+        if (!canEditTab()) return; const el = e.target, pIdx = Number(el.dataset.pidx), rIdx = Number(el.dataset.ridx), field = el.dataset.field, shift = el.dataset.shift;
+        if (isNaN(pIdx) || isNaN(rIdx) || !field) return;
+        const prod = packingState.products[pIdx]; if (!prod) return;
+        if (field === 'item') prod.rows[rIdx].item = el.value;
+        else if (field === 'mult' && shift) { if (!prod.rows[rIdx].mult) prod.rows[rIdx].mult = { s1: 0, s2: 0, s3: 0 }; prod.rows[rIdx].mult[shift] = Number(el.value) || 0; updatePackingCalculatedDOM(pIdx); }
+        saveState();
+      });
+      document.getElementById('stockTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-action]'); if (!btn) return;
+        const action = btn.dataset.action, id = btn.dataset.id, idx = packingState.products.findIndex(p => p.id === id); if (idx === -1) return;
+        if (action === 'edit-prod') openProductModal(id);
+        else if (action === 'copy-prod') {
+          const clone = JSON.parse(JSON.stringify(packingState.products[idx])); clone.id = 'prod-' + Date.now(); clone.nama += ' (Salinan)';
+          packingState.products.splice(idx + 1, 0, clone); saveState(); renderPackingTable(); autoSizeAllInputs(); updateStickyOffsets();
+        } else if (action === 'del-prod') {
+          const name = packingState.products[idx].nama;
+          openConfirm('Hapus Produk', `Hapus "${name}" beserta 3 baris item?`, () => { packingState.products.splice(idx, 1); saveState(); renderPackingTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+        }
+      });
+      document.getElementById('rollTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return; const el = e.target, idx = Number(el.dataset.rollidx), field = el.dataset.rollField;
+        if (isNaN(idx) || !field || !rollState.rows[idx]) return; rollState.rows[idx][field] = el.value; saveState();
+      });
+      document.getElementById('rollTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-roll-action="delete"]'); if (!btn) return;
+        const idx = rollState.rows.findIndex(r => r.id === btn.dataset.id); if (idx === -1) return;
+        openConfirm('Hapus Baris Stock Roll', 'Hapus baris ini?', () => { rollState.rows.splice(idx, 1); saveState(); renderRollTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+      });
+      document.getElementById('stickerTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return; const el = e.target, idx = Number(el.dataset.stkidx), field = el.dataset.stkField, shift = el.dataset.stkShift;
+        if (isNaN(idx) || !field || !stickerState.rows[idx]) return;
+        const row = stickerState.rows[idx];
+        if (shift) { if (!row[shift]) row[shift] = {}; row[shift][field] = el.value; } else row[field] = el.value;
+        const c = computeStickerRow(row), tbody = document.getElementById('stickerTableBody');
+        const a2 = tbody.querySelector(`[data-stk-calc="awal2"][data-stkidx="${idx}"]`);
+        const a3 = tbody.querySelector(`[data-stk-calc="awal3"][data-stkidx="${idx}"]`);
+        const ak = tbody.querySelector(`[data-stk-calc="akhir3"][data-stkidx="${idx}"]`);
+        if (a2) a2.innerHTML = formatCalcDecimal(c.awal2, !c.hasAny, 2);
+        if (a3) a3.innerHTML = formatCalcDecimal(c.awal3, !c.hasAny, 2);
+        if (ak) ak.innerHTML = formatCalcDecimal(c.akhir3, !c.hasAny, 2);
+        saveState();
+      });
+      document.getElementById('stickerTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-stk-action="delete"]'); if (!btn) return;
+        const idx = stickerState.rows.findIndex(r => r.id === btn.dataset.id); if (idx === -1) return;
+        openConfirm('Hapus Baris Stock Sticker', 'Hapus baris ini?', () => { stickerState.rows.splice(idx, 1); saveState(); renderStickerTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+      });
+      document.getElementById('rumusRollTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return; const el = e.target, idx = Number(el.dataset.rridx), field = el.dataset.rrField;
+        if (isNaN(idx) || !field || !rumusRollState.rows[idx]) return;
+        const row = rumusRollState.rows[idx]; row[field] = el.value;
+        const c = computeRumusRollRow(row), tbody = document.getElementById('rumusRollTableBody');
+        const pp = tbody.querySelector(`[data-rr-calc="jumlahPP"][data-rridx="${idx}"]`);
+        const kg = tbody.querySelector(`[data-rr-calc="produkKg"][data-rridx="${idx}"]`);
+        if (pp) pp.innerHTML = formatCalcDecimal(c.jumlahPP, !c.hasInput || !c.validEye, 2);
+        if (kg) kg.innerHTML = formatCalcDecimal(c.produkKg, !c.hasInput || !c.validEye, 3);
+        saveState();
+      });
+      document.getElementById('rumusRollTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-rr-action="delete"]'); if (!btn) return;
+        const idx = rumusRollState.rows.findIndex(r => r.id === btn.dataset.id); if (idx === -1) return;
+        openConfirm('Hapus Baris Rumus Roll', 'Hapus baris ini?', () => { rumusRollState.rows.splice(idx, 1); saveState(); renderRumusRollTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+      });
+      document.getElementById('opnameTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return; const el = e.target, idx = Number(el.dataset.opidx), field = el.dataset.opField;
+        if (isNaN(idx) || !field || !opnameState.rows[idx]) return;
+        opnameState.rows[idx][field] = el.value;
+        const c = computeOpnameRow(opnameState.rows[idx]);
+        const t = document.getElementById('opnameTableBody').querySelector(`[data-op-calc="total"][data-opidx="${idx}"]`);
+        if (t) t.innerHTML = formatCalcDecimal(c.total, !c.hasAny, 2);
+        saveState();
+      });
+      document.getElementById('opnameTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-op-action="delete"]'); if (!btn) return;
+        const idx = opnameState.rows.findIndex(r => r.id === btn.dataset.id); if (idx === -1) return;
+        openConfirm('Hapus Baris Opname', 'Hapus baris ini?', () => { opnameState.rows.splice(idx, 1); saveState(); renderOpnameTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+      });
+      document.getElementById('planingTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return; const el = e.target, idx = Number(el.dataset.plidx), field = el.dataset.plField;
+        if (isNaN(idx) || !field || !planingState.rows[idx]) return;
+        planingState.rows[idx][field] = el.value;
+        if (field === 'kg' || field === 'pp' || field === 'vb') updatePlaningCalcDOM(idx);
+        saveState();
+      });
+      document.getElementById('planingTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-pl-action]'); if (!btn) return;
+        const idx = planingState.rows.findIndex(r => r.id === btn.dataset.id); if (idx === -1) return;
+        if (btn.dataset.plAction === 'toggle-done') { planingState.rows[idx].selesai = true; saveState(); renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets(); showToast('Produk dipindahkan ke Daftar Produk Selesai'); }
+        else if (btn.dataset.plAction === 'delete') openConfirm('Hapus Baris Planing', 'Hapus baris ini?', () => { planingState.rows.splice(idx, 1); saveState(); renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+      });
+      document.getElementById('planingDoneTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return; const btn = e.target.closest('button[data-pl-action]'); if (!btn) return;
+        const idx = planingState.rows.findIndex(r => r.id === btn.dataset.id); if (idx === -1) return;
+        if (btn.dataset.plAction === 'toggle-done') { planingState.rows[idx].selesai = false; saveState(); renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets(); showToast('Produk dikembalikan ke daftar aktif'); }
+        else if (btn.dataset.plAction === 'delete') openConfirm('Hapus Baris Planing', 'Hapus baris ini?', () => { planingState.rows.splice(idx, 1); saveState(); renderPlaningTable(); autoSizeAllInputs(); updateStickyOffsets(); });
+      });
+      document.getElementById('databaseTableBody').addEventListener('input', (e) => {
+        if (!canEditTab()) return;
+        const el = e.target, idx = Number(el.dataset.dbidx), field = el.dataset.dbField;
+        if (isNaN(idx) || !field || !databaseState.rows[idx]) return;
+        databaseState.rows[idx][field] = el.value;
+        saveState();
+      });
+      document.getElementById('databaseTableBody').addEventListener('click', (e) => {
+        if (!canEditTab()) return;
+        const btn = e.target.closest('button[data-db-action="delete"]');
+        if (!btn) return;
+        const idx = databaseState.rows.findIndex(r => r.id === btn.dataset.id);
+        if (idx === -1) return;
+        openConfirm('Hapus Baris Database', 'Hapus baris ini?', () => {
+          databaseState.rows.splice(idx, 1);
+          saveState();
+          renderDatabaseTable();
+          autoSizeAllInputs();
+          updateStickyOffsets();
+        });
+      });
+    });
+
+    /* ===== KUNCI TABEL & TAB FILL BARIS ===== */
+const TABLE_LOCK_KEY = 'smp8_table_locked_v1';
+const ROW_FILLS_KEY = 'smp8_row_fills_v1';
+let isTableLocked = true; // default terkunci agar aman dari salah input
+let activeFillMode = 'off';
+let rowFillsMap = {};
+
+function loadTableLockAndFills() {
+  try {
+    const sl = localStorage.getItem(TABLE_LOCK_KEY);
+    if (sl !== null) isTableLocked = sl === 'true';
+    const sf = localStorage.getItem(ROW_FILLS_KEY);
+    if (sf) rowFillsMap = JSON.parse(sf) || {};
+  } catch (e) {}
+}
+
+function applyTableLockUI() {
+  document.body.classList.toggle('table-locked', isTableLocked);
+  const btn = document.getElementById('btnToggleTableLock');
+  const icon = document.getElementById('tableLockIcon');
+  const text = document.getElementById('tableLockText');
+  if (!btn) return;
+  if (isTableLocked) {
+    btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-400 bg-[#fef3c7] text-[#92400e] text-xs font-bold transition cursor-pointer shadow-xs';
+    if (icon) icon.textContent = '🔒';
+    if (text) text.textContent = 'Tabel Terkunci';
+  } else {
+    btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400 bg-[#e6f4ec] text-[#1d6b3c] text-xs font-bold transition cursor-pointer shadow-xs';
+    if (icon) icon.textContent = '🔓';
+    if (text) text.textContent = 'Tabel Terbuka';
+  }
+}
+
+function getRowFillKey(tbodyId, rowIndex) {
+  const scope = isOpnameTab() ? `${activeTab}_${activeOpnameSubtab}`
+    : isPlaningTab() ? `${activeTab}_${activePlaningSubtab}`
+    : `${activeTab}_${activeDateIso}`;
+  return `${scope}::${tbodyId}::${rowIndex}`;
+}
+
+function applySavedRowFills() {
+  const tbodyIds = [
+    'stockTableBody', 'rollTableBody', 'stickerTableBody',
+    'rumusRollTableBody', 'opnameTableBody', 'totalSoTableBody',
+    'planingTableBody', 'databaseTableBody'
+  ];
+  tbodyIds.forEach(id => {
+    const tbody = document.getElementById(id);
+    if (!tbody) return;
+    Array.from(tbody.querySelectorAll('tr')).forEach((tr, idx) => {
+      tr.classList.remove('row-fill-running', 'row-fill-done');
+      const status = rowFillsMap[getRowFillKey(id, idx)];
+      if (status === 'running') tr.classList.add('row-fill-running');
+      else if (status === 'done') tr.classList.add('row-fill-done');
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.GasSync && window.GasSync.pullAllFromSheet) {
+    await window.GasSync.pullAllFromSheet();
+  } {
+  loadTableLockAndFills();
+  applyTableLockUI();
+  applySavedRowFills();
+
+  // Toggle Kunci Tabel
+  const lockBtn = document.getElementById('btnToggleTableLock');
+  if (lockBtn) {
+    lockBtn.addEventListener('click', () => {
+      isTableLocked = !isTableLocked;
+      try { localStorage.setItem(TABLE_LOCK_KEY, String(isTableLocked)); } catch (e) {}
+      applyTableLockUI();
+      showToast(isTableLocked ? 'Tabel dikunci (aman dari salah input)' : 'Tabel dibuka (siap diedit)', 'info');
+    });
+  }
+
+  // Pilihan Mode Fill
+  const fillSel = document.getElementById('fillModeSelect');
+  if (fillSel) {
+    fillSel.addEventListener('change', (e) => {
+      activeFillMode = e.target.value;
+      document.body.classList.toggle('fill-mode-active', activeFillMode !== 'off');
+      if (activeFillMode !== 'off') {
+        const label = activeFillMode === 'running' ? 'Sedang Jalan (Kuning)'
+          : activeFillMode === 'done' ? 'Selesai (Hijau)' : 'Hapus Tanda';
+        showToast(`Mode Fill aktif: klik baris untuk menandai "${label}"`, 'info');
+      }
+    });
+  }
+
+  // Klik baris untuk memberi / menghapus warna fill
+  document.addEventListener('click', (e) => {
+    if (activeFillMode === 'off') return;
+    const tr = e.target.closest('tbody tr');
+    if (!tr || !tr.parentElement) return;
+    const tbody = tr.parentElement;
+    const tbodyId = tbody.id;
+    if (!tbodyId) return;
+    const idx = Array.from(tbody.querySelectorAll('tr')).indexOf(tr);
+    if (idx === -1) return;
+
+    const key = getRowFillKey(tbodyId, idx);
+    if (activeFillMode === 'clear') {
+      delete rowFillsMap[key];
+    } else {
+      rowFillsMap[key] = activeFillMode;
+    }
+    try { localStorage.setItem(ROW_FILLS_KEY, JSON.stringify(rowFillsMap)); } catch (err) {}
+    applySavedRowFills();
+  });
+
+  // Terapkan ulang warna fill setiap kali tabel di-render ulang
+  const origRenderActiveTable = renderActiveTable;
+renderActiveTable = function () {
+  origRenderActiveTable();
+  applySavedRowFills();
+} 
