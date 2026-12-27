@@ -1,0 +1,16 @@
+# File konfigurasi & rahasia lokal
+.env
+.env.*
+*.local
+secrets.json
+
+# Folder & file bawaan editor / sistem
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Output build / dependensi (jika nanti pakai Node/Vite)
+node_modules/
+dist/
